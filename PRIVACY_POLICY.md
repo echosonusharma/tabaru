@@ -46,7 +46,14 @@ Permission names reflect browser APIs and may sound broad, but they are requeste
 
 Tabaru is intended to work without a remote service operated by the developer.
 
-The extension may access website resources that are already part of normal browser usage, such as page URLs and favicon-related resources, in order to present tab information in the UI. Aside from browser-mediated access required for extension features, Tabaru is not intended to send your browsing data to a developer-controlled server.
+Core tab management, search, and navigation features are fully local. Favicon images shown in the UI come from your browser or from the sites themselves through the extension; Tabaru does not send site information to any favicon service.
+
+Some optional features contact third-party services directly from your browser when you enable them:
+
+- **Weather widget**: sends the city name you configure to Open-Meteo (`open-meteo.com`), wttr.in (`wttr.in`), and their geocoding endpoints. If no city is configured, Open-Meteo mode performs an IP geolocation lookup against `ipinfo.io`, and wttr.in mode lets wttr.in infer your location from your IP address; either way your IP address is sent to that service.
+- **Wallpaper providers**: the Lorem Picsum option loads background images from `picsum.photos`.
+
+Requests to these services are made by your browser as with any website visit, so those services see your IP address and the specific request you make (for example, the city name you typed). Weather results may be cached locally in extension storage to reduce repeat requests. Aside from these optional, user-configured features and browser-mediated access required for extension features, Tabaru is not intended to send your browsing data to a developer-controlled server.
 
 ## Third-Party Sharing
 

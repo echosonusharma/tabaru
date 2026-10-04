@@ -1,18 +1,12 @@
 import browser from "webextension-polyfill";
 import { BookmarkItem } from "../../types";
-import { logger } from "../../utils";
+import { browserFaviconUrl, logger } from "../../utils";
 import { generate_keyword_for_tab } from "ld-wasm-lib";
 import { BOOKMARK_RESULT_LIMIT, bookmarksStore, wasmReadyPromise } from "./stores";
 import { orderItemsBySearchKeyword } from "./tabs";
 
 export function deriveFaviconUrlForBookmark(url: string): string | undefined {
-  try {
-    const parsed = new URL(url);
-    if (!parsed.hostname) return undefined;
-    return `${browser.runtime.getURL("/_favicon/")}?pageUrl=${encodeURIComponent(url)}&size=32`;
-  } catch {
-    return undefined;
-  }
+  return browserFaviconUrl(url);
 }
 
 const dirTitleCache = new Map<string, string>();

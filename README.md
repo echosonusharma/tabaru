@@ -30,7 +30,7 @@
 ## Shortcuts
 
 | Action | Default |
-|---|---|
+| --- | --- |
 | Open search | `Alt+Q` |
 | Next tab | `Alt+X` |
 | Previous tab | `Alt+Z` |

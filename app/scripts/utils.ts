@@ -1,6 +1,19 @@
 import browser from "webextension-polyfill";
 import { ExtensionMessage, StoreType } from "./types";
 
+export const IS_FIREFOX = typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("firefox");
+
+// Chromium-only `_favicon` endpoint; undefined on Firefox.
+export function browserFaviconUrl(pageUrl: string, size = 32): string | undefined {
+  if (IS_FIREFOX) return undefined;
+  try {
+    if (!new URL(pageUrl).hostname) return undefined;
+    return `${browser.runtime.getURL("/_favicon/")}?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`;
+  } catch {
+    return undefined;
+  }
+}
+
 type BrowserKey = "chromium" | "edge" | "firefox" | "opera" | "vivaldi";
 
 type BrowserConfig = {

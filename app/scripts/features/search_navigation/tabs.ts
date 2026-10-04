@@ -7,6 +7,7 @@ import {
   activeTabIdStore,
   activeWindowIdStore,
   NO_OF_RECENT_TABS,
+  runWithTabStoreLock,
   searchPopupConnections,
   searchTabStore,
   tabsStore,
@@ -26,46 +27,48 @@ export async function initWindowAndTabData(): Promise<void> {
 }
 
 export async function updateTabStores(tabQueryOptions: browser.Tabs.QueryQueryInfoType = {}): Promise<void> {
-  try {
-    const [queriedTabs, existingTabsData, activeTabs] = await Promise.all([
-      browser.tabs.query(tabQueryOptions),
-      tabsStore.get(),
-      browser.tabs.query({ active: true, currentWindow: true }),
-    ]);
+  await runWithTabStoreLock(async () => {
+    try {
+      const [queriedTabs, existingTabsData, activeTabs] = await Promise.all([
+        browser.tabs.query(tabQueryOptions),
+        tabsStore.get(),
+        browser.tabs.query({ active: true, currentWindow: true }),
+      ]);
 
-    const activeTabId = activeTabs?.[0]?.id;
-    if (activeTabId !== undefined) {
-      await activeTabIdStore.set(activeTabId);
-    }
+      const activeTabId = activeTabs?.[0]?.id;
+      if (activeTabId !== undefined) {
+        await activeTabIdStore.set(activeTabId);
+      }
 
-    const tabsByWindowId = queriedTabs.reduce<TabData>((acc, tab) => {
-      if (!tab.windowId || tab.id === undefined) {
+      const tabsByWindowId = queriedTabs.reduce<TabData>((acc, tab) => {
+        if (!tab.windowId || tab.id === undefined) {
+          return acc;
+        }
+
+        if (!acc[tab.windowId]) {
+          acc[tab.windowId] = [];
+        }
+        acc[tab.windowId].push(tab.id);
+
         return acc;
-      }
+      }, {});
 
-      if (!acc[tab.windowId]) {
-        acc[tab.windowId] = [];
-      }
-      acc[tab.windowId].push(tab.id);
+      if (existingTabsData) {
+        const isQueryingAllTabs = Object.keys(tabQueryOptions).length === 0;
 
-      return acc;
-    }, {});
-
-    if (existingTabsData) {
-      const isQueryingAllTabs = Object.keys(tabQueryOptions).length === 0;
-
-      if (isQueryingAllTabs) {
-        await tabsStore.set(tabsByWindowId);
+        if (isQueryingAllTabs) {
+          await tabsStore.set(tabsByWindowId);
+        } else {
+          Object.assign(existingTabsData, tabsByWindowId);
+          await tabsStore.set(existingTabsData);
+        }
       } else {
-        Object.assign(existingTabsData, tabsByWindowId);
-        await tabsStore.set(existingTabsData);
+        await tabsStore.set(tabsByWindowId);
       }
-    } else {
-      await tabsStore.set(tabsByWindowId);
+    } catch (error) {
+      logger(`Error in updateTabStores:`, error);
     }
-  } catch (error) {
-    logger(`Error in updateTabStores:`, error);
-  }
+  });
 }
 
 export async function getAllSearchableTabs(): Promise<SearchableTab[]> {

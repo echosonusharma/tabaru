@@ -17,6 +17,12 @@ export function webpack(config, { dev, vendor }) {
   }
 
   config.module.rules.push({
+    test: /\.woff2$/,
+    type: 'asset/resource',
+    generator: { filename: 'fonts/[name][ext]' },
+  });
+
+  config.module.rules.push({
     test: /\.(vert|frag)$/,
     type: 'asset/source',
   });

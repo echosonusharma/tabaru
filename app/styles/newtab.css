@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300;
+  src: url('../../node_modules/@fontsource/outfit/files/outfit-latin-300-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../../node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff2') format('woff2');
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -260,6 +276,13 @@ html, body, #app {
 
 .nt-qa-item:hover {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.nt-qa-letter {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .nt-qa-favicon {

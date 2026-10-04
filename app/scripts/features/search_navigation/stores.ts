@@ -21,6 +21,16 @@ export const commandHistoryStore: Store<Record<string, string[]>> = new Store("c
 export const bookmarksStore: Store<BookmarkItem[]> = new Store("bookmarks", StoreType.LOCAL);
 export { themeStore } from "../theme";
 
+// Serializes all tabsStore read-modify-write operations so concurrent tab events
+// (e.g. many tabs restored at startup) never race and corrupt the tab ID array.
+let _tabStoreOpQueue: Promise<unknown> = Promise.resolve();
+
+export function runWithTabStoreLock<T>(fn: () => Promise<T>): Promise<T> {
+  const next = _tabStoreOpQueue.catch(() => {}).then(() => fn());
+  _tabStoreOpQueue = next.catch(() => {});
+  return next;
+}
+
 // --- State ---
 export let searchPopupConnections = 0;
 

@@ -166,25 +166,33 @@ pub fn generate_keyword_for_tab(title: Option<String>, url: Option<String>) -> V
 
     let by_title = clean_text(title);
 
-    let parsed_url: Url = Url::parse(url).unwrap();
-    let c_url: Url = parsed_url.clone();
-    let url_host_name: String = c_url
-        .host_str()
-        .unwrap_or("")
-        .split(".")
-        .next()
-        .unwrap_or("")
-        .to_string();
-    let url_path: Vec<String> = c_url
-        .path()
-        .split("/")
-        .filter(|x| x.chars().count() > 1 && !STOP_WORDS.contains(x) && !IGNORE_WORDS.contains(x))
-        .map(|s| s.to_string())
-        .collect();
+    if let Ok(parsed_url) = Url::parse(url) {
+        // IP hosts give meaningless keywords; only use domains.
+        let url_host_name: String = match parsed_url.host() {
+            Some(url::Host::Domain(domain)) => domain
+                .strip_prefix("www.")
+                .unwrap_or(domain)
+                .split(".")
+                .next()
+                .unwrap_or("")
+                .to_string(),
+            _ => String::new(),
+        };
+        let url_path: Vec<String> = parsed_url
+            .path()
+            .split("/")
+            .filter(|x| x.chars().count() > 1 && !STOP_WORDS.contains(x) && !IGNORE_WORDS.contains(x))
+            .map(|s| s.to_string())
+            .collect();
 
-    data.extend(by_title);
-    data.push(url_host_name);
-    data.extend(url_path);
+        data.extend(by_title);
+        if !url_host_name.is_empty() {
+            data.push(url_host_name);
+        }
+        data.extend(url_path);
+    } else {
+        data.extend(by_title);
+    }
 
     for s in data.iter_mut() {
         *s = s.to_lowercase();

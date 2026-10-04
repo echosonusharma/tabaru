@@ -19,6 +19,7 @@ import {
   searchBookmarks,
   handleOpenBookmark,
   activeTabIdStore,
+  runWithTabStoreLock,
   tabsStore,
   updateTabStores,
   incrementSearchPopupConnections,
@@ -27,13 +28,6 @@ import {
   listSavedSessionNames,
   deleteSavedSession,
 } from "./features/search_navigation";
-
-// Serializes all tabsStore read-modify-write operations so concurrent tab events
-// (e.g. many tabs restored at startup) never race and corrupt the tab ID array.
-let _tabStoreOpQueue: Promise<void> = Promise.resolve();
-function withTabStoreLock(fn: () => Promise<void>): void {
-  _tabStoreOpQueue = _tabStoreOpQueue.catch(() => {}).then(fn);
-}
 
 // Runtime Events
 
@@ -169,16 +163,18 @@ browser.windows.onFocusChanged.addListener(async (windowId: number) => {
   }
 });
 
-browser.windows.onRemoved.addListener(async (windowId: number) => {
-  try {
-    const tabsData = await tabsStore.get();
-    if (tabsData?.[windowId]) {
-      delete tabsData[windowId];
-      await tabsStore.set(tabsData);
+browser.windows.onRemoved.addListener((windowId: number) => {
+  runWithTabStoreLock(async () => {
+    try {
+      const tabsData = await tabsStore.get();
+      if (tabsData?.[windowId]) {
+        delete tabsData[windowId];
+        await tabsStore.set(tabsData);
+      }
+    } catch (error) {
+      logger(`Error in windows onRemoved:`, error);
     }
-  } catch (error) {
-    logger(`Error in windows onRemoved:`, error);
-  }
+  });
 });
 
 browser.windows.onCreated.addListener(async (window: browser.Windows.Window) => {
@@ -202,7 +198,7 @@ browser.idle.onStateChanged.addListener(async (newState: browser.Idle.IdleState)
 
 browser.tabs.onCreated.addListener((tab: browser.Tabs.Tab) => {
   if (!tab.windowId || !tab.id) return;
-  withTabStoreLock(async () => {
+  runWithTabStoreLock(async () => {
     try {
       const tabsData: TabData = (await tabsStore.get()) ?? {};
       if (!tabsData[tab.windowId!]) tabsData[tab.windowId!] = [];
@@ -216,7 +212,7 @@ browser.tabs.onCreated.addListener((tab: browser.Tabs.Tab) => {
 });
 
 browser.tabs.onMoved.addListener((tabId: number, moveInfo: browser.Tabs.OnMovedMoveInfoType) => {
-  withTabStoreLock(async () => {
+  runWithTabStoreLock(async () => {
     try {
       const tabsData: TabData = (await tabsStore.get()) ?? {};
       const windowTabIds = tabsData[moveInfo.windowId];
@@ -233,7 +229,7 @@ browser.tabs.onMoved.addListener((tabId: number, moveInfo: browser.Tabs.OnMovedM
 });
 
 browser.tabs.onRemoved.addListener((tabId: number, removeInfo: browser.Tabs.OnRemovedRemoveInfoType) => {
-  withTabStoreLock(async () => {
+  runWithTabStoreLock(async () => {
     try {
       const tabsData: TabData = (await tabsStore.get()) ?? {};
       if (tabsData[removeInfo.windowId]) {
@@ -247,7 +243,7 @@ browser.tabs.onRemoved.addListener((tabId: number, removeInfo: browser.Tabs.OnRe
 });
 
 browser.tabs.onDetached.addListener((tabId: number, detachInfo: browser.Tabs.OnDetachedDetachInfoType) => {
-  withTabStoreLock(async () => {
+  runWithTabStoreLock(async () => {
     try {
       const tabsData: TabData = (await tabsStore.get()) ?? {};
       const windowTabIds = tabsData[detachInfo.oldWindowId];
@@ -261,7 +257,7 @@ browser.tabs.onDetached.addListener((tabId: number, detachInfo: browser.Tabs.OnD
 });
 
 browser.tabs.onAttached.addListener((tabId: number, attachInfo: browser.Tabs.OnAttachedAttachInfoType) => {
-  withTabStoreLock(async () => {
+  runWithTabStoreLock(async () => {
     try {
       const tabsData: TabData = (await tabsStore.get()) ?? {};
       if (!tabsData[attachInfo.newWindowId]) tabsData[attachInfo.newWindowId] = [];
@@ -276,7 +272,7 @@ browser.tabs.onAttached.addListener((tabId: number, attachInfo: browser.Tabs.OnA
 });
 
 browser.tabs.onReplaced.addListener((addedTabId: number, removedTabId: number) => {
-  withTabStoreLock(async () => {
+  runWithTabStoreLock(async () => {
     try {
       const tabsData: TabData = (await tabsStore.get()) ?? {};
       for (const windowId of Object.keys(tabsData)) {
@@ -448,6 +444,69 @@ browser.bookmarks.onMoved.addListener(async () => {
 // ─── Weather proxy (background bypasses CORS) ────────────────────────────────
 
 const WEATHER_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+const WEATHER_CACHE_INDEX_KEY = "weather_cache_index";
+const WEATHER_CACHE_MAX_ENTRIES = 50;
+const WEATHER_CITY_MAX_LENGTH = 80;
+
+const WEATHER_CACHE_PREFIX = "weather_cache:";
+
+// Serializes index updates so concurrent fetches don't drop entries.
+let weatherCacheQueue: Promise<void> = Promise.resolve();
+
+// Legacy-key scan runs at most once per service-worker lifetime.
+let legacyWeatherCacheScanned = false;
+
+async function loadWeatherCacheIndex(): Promise<string[]> {
+  const idxResult = await browser.storage.local.get(WEATHER_CACHE_INDEX_KEY);
+  const stored = idxResult[WEATHER_CACHE_INDEX_KEY];
+  if (Array.isArray(stored)) return stored;
+
+  if (legacyWeatherCacheScanned) return [];
+  legacyWeatherCacheScanned = true;
+
+  const all = await browser.storage.local.get(null);
+  return Object.entries(all)
+    .filter(([key]) => key.startsWith(WEATHER_CACHE_PREFIX))
+    .sort(([, a], [, b]) => ((a as { ts?: number })?.ts ?? 0) - ((b as { ts?: number })?.ts ?? 0))
+    .map(([key]) => key);
+}
+
+// Bounds weather_cache:* keys by evicting the oldest via an index key.
+function persistWeatherCache(cacheKey: string, data: unknown): Promise<void> {
+  const task = weatherCacheQueue.then(async () => {
+    // Best-effort: storage failure must not fail the fetch.
+    try {
+      await browser.storage.local.set({ [cacheKey]: { data, ts: Date.now() } });
+
+      const index = await loadWeatherCacheIndex();
+
+      const existing = index.indexOf(cacheKey);
+      if (existing !== -1) {
+        index.splice(existing, 1);
+      }
+      index.push(cacheKey);
+
+      const evicted = index.length > WEATHER_CACHE_MAX_ENTRIES
+        ? index.splice(0, index.length - WEATHER_CACHE_MAX_ENTRIES)
+        : [];
+
+      await browser.storage.local.set({ [WEATHER_CACHE_INDEX_KEY]: index });
+      if (evicted.length > 0) {
+        await browser.storage.local.remove(evicted);
+      }
+    } catch (e) {
+      logger("Weather cache write failed:", e);
+    }
+  });
+  weatherCacheQueue = task.catch(() => {});
+  return task;
+}
+
+// Number("") is 0, so reject empty values explicitly.
+function toFiniteNumber(value: unknown): number {
+  if (value === null || value === undefined || value === "") return NaN;
+  return Number(value);
+}
 
 // wttr.in uses its own code set; map to WMO equivalents used by open-meteo.
 function wttrCodeToWmo(code: number): number {
@@ -509,7 +568,8 @@ async function handleFetchWeather(
   city: string,
   unit: 'C' | 'F',
 ): Promise<unknown> {
-  const cacheKey = `weather_cache:${provider}:${city.trim().toLowerCase()}:${unit}`;
+  const normalizedCity = Array.from(city.trim()).slice(0, WEATHER_CITY_MAX_LENGTH).join('');
+  const cacheKey = `${WEATHER_CACHE_PREFIX}${provider}:${normalizedCity.toLowerCase()}:${unit}`;
   const stored = await browser.storage.local.get(cacheKey);
   const cached = stored[cacheKey] as { data: unknown; ts: number } | undefined;
   if (cached && Date.now() - cached.ts < WEATHER_CACHE_TTL) {
@@ -517,8 +577,8 @@ async function handleFetchWeather(
   }
 
   if (provider === 'wttr') {
-    const url = city.trim()
-      ? `https://wttr.in/${encodeURIComponent(city.trim())}?format=j1`
+    const url = normalizedCity
+      ? `https://wttr.in/${encodeURIComponent(normalizedCity)}?format=j1`
       : `https://wttr.in/?format=j1`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`wttr fetch failed: ${res.status}`);
@@ -526,22 +586,29 @@ async function handleFetchWeather(
     const cond = data.current_condition?.[0];
     const area = data.nearest_area?.[0];
     if (!cond || !area) throw new Error('bad wttr response');
+    const temp = toFiniteNumber(unit === 'F' ? cond.temp_F : cond.temp_C);
+    const feelsLike = toFiniteNumber(unit === 'F' ? cond.FeelsLikeF : cond.FeelsLikeC);
+    const humidity = toFiniteNumber(cond.humidity);
+    const wttrCode = toFiniteNumber(cond.weatherCode);
+    if (!Number.isFinite(temp) || !Number.isFinite(feelsLike) || !Number.isFinite(humidity) || !Number.isFinite(wttrCode)) {
+      throw new Error('bad wttr response: non-numeric fields');
+    }
     const result = {
-      city: area.areaName?.[0]?.value ?? city,
-      temp: Number(unit === 'F' ? cond.temp_F : cond.temp_C),
-      feelsLike: Number(unit === 'F' ? cond.FeelsLikeF : cond.FeelsLikeC),
-      humidity: Number(cond.humidity),
-      weatherCode: wttrCodeToWmo(Number(cond.weatherCode)),
+      city: area.areaName?.[0]?.value ?? normalizedCity,
+      temp,
+      feelsLike,
+      humidity,
+      weatherCode: wttrCodeToWmo(wttrCode),
     };
-    await browser.storage.local.set({ [cacheKey]: { data: result, ts: Date.now() } });
+    await persistWeatherCache(cacheKey, result);
     return result;
   }
 
   // Open-Meteo
   let lat: number, lon: number, cityName: string;
-  if (city.trim()) {
+  if (normalizedCity) {
     const geoRes = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city.trim())}&count=1&language=en&format=json`
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(normalizedCity)}&count=1&language=en&format=json`
     );
     if (!geoRes.ok) throw new Error(`Geocoding failed: ${geoRes.status}`);
     const geoData = await geoRes.json();
@@ -563,13 +630,22 @@ async function handleFetchWeather(
   if (!wRes.ok) throw new Error(`Weather fetch failed: ${wRes.status}`);
   const wData = await wRes.json();
   const c = wData.current;
+  if (!c) throw new Error('bad open-meteo response');
   const result = {
     city: cityName,
     temp: Math.round(c.temperature_2m),
     feelsLike: Math.round(c.apparent_temperature),
     humidity: c.relative_humidity_2m,
-    weatherCode: c.weather_code,
+    weatherCode: toFiniteNumber(c.weather_code),
   };
-  await browser.storage.local.set({ [cacheKey]: { data: result, ts: Date.now() } });
+  if (
+    !Number.isFinite(result.temp) ||
+    !Number.isFinite(result.feelsLike) ||
+    !Number.isFinite(result.humidity) ||
+    !Number.isFinite(result.weatherCode)
+  ) {
+    throw new Error('bad open-meteo response: non-numeric fields');
+  }
+  await persistWeatherCache(cacheKey, result);
   return result;
 }

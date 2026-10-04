@@ -1,16 +1,38 @@
 import { h } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
 import browser from 'webextension-polyfill';
+import { browserFaviconUrl } from '../../../utils';
 
 type TopSite = { url: string; title?: string };
 
-function faviconUrl(pageUrl: string): string | undefined {
+function siteLetter(url: string): string {
   try {
-    const { hostname } = new URL(pageUrl);
-    return `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`;
+    return new URL(url).hostname.replace(/^www\./, '').charAt(0).toUpperCase() || '•';
   } catch {
-    return undefined;
+    return '•';
   }
+}
+
+function QuickAccessItem({ site }: { site: TopSite }) {
+  const [failed, setFailed] = useState(false);
+  const favicon = failed ? undefined : browserFaviconUrl(site.url);
+
+  return (
+    <a href={site.url} title={site.title} class="nt-qa-item">
+      {favicon ? (
+        <img
+          class="nt-qa-favicon"
+          src={favicon}
+          alt=""
+          width="20"
+          height="20"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span class="nt-qa-letter" aria-hidden="true">{siteLetter(site.url)}</span>
+      )}
+    </a>
+  );
 }
 
 export function QuickAccessBar() {
@@ -26,27 +48,7 @@ export function QuickAccessBar() {
 
   return (
     <div class="nt-quick-access">
-      {sites.map(site => {
-        const favicon = faviconUrl(site.url);
-        return (
-          <a
-            key={site.url}
-            href={site.url}
-            title={site.title}
-            class="nt-qa-item"
-          >
-            {favicon && (
-              <img
-                class="nt-qa-favicon"
-                src={favicon}
-                alt=""
-                width="20"
-                height="20"
-              />
-            )}
-          </a>
-        );
-      })}
+      {sites.map(site => <QuickAccessItem key={site.url} site={site} />)}
     </div>
   );
 }
