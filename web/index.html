@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="tabaru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tabaru-Keyboard-First Tab Management Browser Extension</title>
+  <title>Tabaru - Keyboard-First Tab Management Browser Extension</title>
   <meta name="description" content="Tabaru is a fast, keyboard-driven browser extension for tab management. Fuzzy search across all tabs, auto tab groups, bookmarks, sessions, and a beautiful new tab page. Free and open source for Chrome, Firefox, Edge, and Opera." />
   <meta name="keywords" content="tab manager, browser extension, tab search, fuzzy search, keyboard shortcuts, Chrome extension, Firefox extension, Edge extension, Opera extension, tab groups, new tab, productivity, open source" />
   <meta name="author" content="Sonu Sharma" />
-  <meta name="theme-color" content="#cfa738" />
+  <meta name="theme-color" content="#100f0a" />
   <link rel="canonical" href="https://tabaru.app/" />
 
   <meta property="og:type" content="website" />
@@ -42,390 +42,320 @@
   <link rel="icon" type="image/png" sizes="128x128" href="images/icon-128.png" />
   <link rel="apple-touch-icon" sizes="128x128" href="images/icon-128.png" />
   <link rel="shortcut icon" href="images/icon-32.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="fonts/outfit-600.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-<!-- ═══════ NAV ═══════ -->
-<nav>
-  <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <img src="images/tabaru-icon.svg" alt="Tabaru" />
-      <span>tabaru</span>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l3 3"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+</svg>
+
+<div class="page">
+
+  <!-- ═══════ NAV ═══════ -->
+  <header class="nav">
+    <a href="index.html" class="nav-logo">
+      <img src="images/tabaru-icon.svg" alt="" width="30" height="30" />
+      <span>Tabaru</span>
     </a>
-    <ul class="nav-links">
-      <li><a href="#features">features</a></li>
-      <li><a href="#commands">commands</a></li>
-      <li><a href="#shortcuts">shortcuts</a></li>
-      <li><a href="#install">install</a></li>
-      <li><a href="privacy.html">privacy</a></li>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a href="#search">Search</a></li>
+        <li><a href="#newtab">New tab</a></li>
+        <li><a href="#commands">Commands</a></li>
+        <li><a href="#shortcuts">Shortcuts</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+      </ul>
+    </nav>
+    <div class="nav-end">
+      <div class="theme-dots" role="group" aria-label="Site theme">
+        <button type="button" data-theme-set="tabaru" aria-label="Tabaru theme" title="Tabaru" aria-pressed="true" style="--dot:#cfa738"></button>
+        <button type="button" data-theme-set="forest" aria-label="Forest theme" title="Forest" aria-pressed="false" style="--dot:#a0c030"></button>
+        <button type="button" data-theme-set="mocha" aria-label="Mocha theme" title="Mocha" aria-pressed="false" style="--dot:#cba6f7"></button>
+        <button type="button" data-theme-set="midnight" aria-label="Midnight theme" title="Midnight" aria-pressed="false" style="--dot:#58a6ff"></button>
+      </div>
+      <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="btn btn-sm">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ═══════ HERO + LIVE OVERLAY ═══════ -->
+    <div class="grid" id="search">
+      <section class="panel hero s5" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title">Tab management, keyboard first.</h1>
+          <p class="hero-copy">One box finds every open tab, every window and what you just closed.</p>
+          <p class="hero-key">Open it on any page with <kbd>Alt</kbd><kbd>Q</kbd></p>
+          <div class="hero-actions">
+            <a href="#install" class="btn btn-accent">Install Tabaru <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="btn btn-line">View source</a>
+          </div>
+        </div>
+        <div class="try">
+          Try the live overlay. It ranks every tab, so typos still land.
+          <div class="tags" id="try">
+            <button type="button" class="tag" data-q="gitub">gitub</button>
+            <button type="button" class="tag" data-q="!">!</button>
+            <button type="button" class="tag" data-q="!b ">!b</button>
+            <button type="button" class="tag" data-q="!op ">!op</button>
+            <button type="button" class="tag" data-q="2*(3+4)^2">2*(3+4)^2</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel stage s7" aria-label="Interactive demo of the Tabaru search overlay">
+        <div class="mock-page" aria-hidden="true">
+          <div class="mock-bar"><i></i><i></i><i></i></div>
+          <div class="mock-h"></div>
+          <div class="mock-p" style="width:82%"></div>
+          <div class="mock-p" style="width:74%"></div>
+          <div class="mock-p" style="width:79%"></div>
+          <div class="mock-cols"><i></i><i></i><i></i></div>
+        </div>
+        <div class="backdrop" aria-hidden="true"></div>
+
+        <div class="ov" role="search">
+          <div class="ov-header">
+            <svg id="ov-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <label class="sr-only" for="q">Search tabs, or type ! for commands</label>
+            <input id="q" class="ov-input" type="text" value="gitub" autocomplete="off" spellcheck="false" placeholder="Search tabs, or type ! for commands..." />
+          </div>
+          <div class="ov-body" id="ov-body"><noscript><div class="ov-empty">The live demo needs JavaScript. The real extension does not.</div></noscript></div>
+          <div class="ov-hints" id="ov-hints"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══════ REACH + MATHS ═══════ -->
+    <div class="grid">
+      <section class="panel s7" aria-labelledby="reach-title">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="reach-title">Nothing hides, everything ranks</h2>
+            <p class="panel-sub">An exact match in the title or URL goes first, earliest hit on top. Everything else is ordered by typo distance, computed in WebAssembly.</p>
+          </div>
+        </div>
+
+        <div class="reach-body">
+          <svg class="rings" viewBox="0 0 340 300" role="img" aria-label="Search reaches this window, then all windows, then recently closed tabs">
+            <defs>
+              <radialGradient id="glow-fill" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="var(--accent)" />
+                <stop offset="0.55" stop-color="var(--accent)" stop-opacity="0.75" />
+                <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
+              </radialGradient>
+              <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+            </defs>
+            <g class="glow" filter="url(#soft)">
+              <circle cx="90" cy="150" r="72" fill="url(#glow-fill)" />
+              <circle cx="140" cy="118" r="44" fill="url(#glow-fill)" opacity="0.5" />
+            </g>
+            <circle class="ring" cx="180" cy="150" r="150" />
+            <circle class="ring" cx="135" cy="150" r="105" />
+            <circle class="ring" cx="90" cy="150" r="60" />
+            <text x="90" y="154" text-anchor="middle" style="fill:var(--sidebar)">This window</text>
+            <text x="195" y="154" text-anchor="middle">All windows</text>
+            <text x="285" y="154" text-anchor="middle">Closed</text>
+          </svg>
+
+          <div>
+            <ul class="stats">
+              <li><span class="n">6</span><span class="l">Commands</span><span class="d">!s !b !d !c !sv !op</span></li>
+              <li><span class="n">4</span><span class="l">Themes</span><span class="d">Tabaru, Forest, Mocha, Midnight</span></li>
+              <li><span class="n">0</span><span class="l">Trackers</span><span class="d">No analytics, no backend, no account</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel s5" aria-labelledby="calc-title">
+        <h2 class="panel-title" id="calc-title">Does the maths too</h2>
+        <p class="panel-sub">Type a sum into the same box. Click the answer to copy it.</p>
+        <ul class="calc-list">
+          <li><span class="e">2*(3+4)^2</span><span class="r">= 98</span></li>
+          <li><span class="e">sqrt(144)/3</span><span class="r">= 4</span></li>
+          <li><span class="e">log2(1024)</span><span class="r">= 10</span></li>
+          <li><span class="e">pi*2</span><span class="r">= 6.283185307</span></li>
+        </ul>
+        <p class="calc-note">Functions: sqrt, cbrt, abs, floor, ceil, round, sin, cos, tan, asin, acos, atan, log, log2, log10, exp. Constants: pi, e, tau.</p>
+      </section>
+    </div>
+
+    <!-- ═══════ NEW TAB ═══════ -->
+    <div class="grid" id="newtab">
+      <section class="panel s7" aria-labelledby="nt-title" style="display:flex;flex-direction:column">
+        <h2 class="panel-title" id="nt-title">A new tab that earns its keep</h2>
+        <p class="panel-sub">Greeting, clock, weather and your most-visited sites over a wallpaper you pick. Weather can add rain, snow, fog and more. Sample data below.</p>
+
+        <div class="panel nt" id="nt" style="margin-top:20px">
+          <canvas class="nt-bg" id="nt-bg" aria-hidden="true"></canvas>
+          <div class="nt-shade" aria-hidden="true"></div>
+          <canvas class="nt-fx" id="nt-fx" aria-hidden="true"></canvas>
+          <div class="nt-content">
+            <div class="nt-greet" id="nt-greet">Good evening</div>
+            <div class="nt-time" id="nt-time">00:00</div>
+            <div class="nt-rule"></div>
+            <div class="nt-date" id="nt-date"></div>
+            <div class="nt-weather">Berlin 14°C<small>Feels like 12° · Humidity 71%</small></div>
+            <div class="nt-qa" aria-hidden="true"><span>G</span><span>F</span><span>N</span><span>Y</span><span>R</span><span>M</span></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <fieldset>
+            <legend>Weather effect</legend>
+            <div class="pills" id="fx-pills">
+              <label><input type="radio" name="fx" value="none" /><span>None</span></label>
+              <label><input type="radio" name="fx" value="rain" /><span>Rain</span></label>
+              <label><input type="radio" name="fx" value="storm" /><span>Storm</span></label>
+              <label><input type="radio" name="fx" value="snow" /><span>Snow</span></label>
+              <label><input type="radio" name="fx" value="fog" /><span>Fog</span></label>
+              <label><input type="radio" name="fx" value="stars" checked /><span>Stars</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Wallpaper</legend>
+            <div class="pills" id="wp-pills">
+              <label><input type="radio" name="wp" value="gradient" checked /><span>Gradient</span></label>
+              <label><input type="radio" name="wp" value="solid" /><span>Solid colour</span></label>
+              <label><input type="radio" name="wp" value="life" /><span>Game of Life</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Clock</legend>
+            <div class="pills" id="clock-pills">
+              <label><input type="radio" name="clock" value="24h" checked /><span>24h</span></label>
+              <label><input type="radio" name="clock" value="12h" /><span>12h</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="panel s5" aria-labelledby="groups-title">
+        <h2 class="panel-title" id="groups-title">Auto tab groups</h2>
+        <p class="panel-sub">Chromium browsers. Write a URL pattern once, and matching tabs join a group with your title, colour and collapse state.</p>
+
+        <ul class="rules">
+          <li class="rule" style="--g:#1a73e8"><i></i><code>https://*.github.com/*</code><span class="t"><b>Code</b> · blue</span></li>
+          <li class="rule" style="--g:#e65590"><i></i><code>https://*.figma.com/*</code><span class="t"><b>Design</b> · pink</span></li>
+          <li class="rule" style="--g:#1e8e3e"><i></i><code>http://localhost/*</code><span class="t"><b>Dev</b> · green</span></li>
+        </ul>
+
+        <div class="swatch-row" aria-label="The nine group colours">
+          <i style="--g:#5f6368"></i><i style="--g:#1a73e8"></i><i style="--g:#d93025"></i><i style="--g:#f9ab00"></i><i style="--g:#1e8e3e"></i><i style="--g:#e65590"></i><i style="--g:#8430ce"></i><i style="--g:#007b83"></i><i style="--g:#fa903e"></i>
+        </div>
+        <p class="calc-note">Nine colours, or let Tabaru pick one for you.</p>
+
+        <div class="strip" aria-label="Example tab strip with three groups">
+          <span class="g" style="--g:#1a73e8">github.com</span>
+          <span class="g" style="--g:#1a73e8">github.com</span>
+          <span class="g" style="--g:#e65590">figma.com</span>
+          <span class="g" style="--g:#e65590">figma.com</span>
+          <span class="g" style="--g:#1e8e3e">localhost</span>
+          <span>mail</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══════ COMMANDS + SHORTCUTS ═══════ -->
+    <div class="grid">
+      <section class="panel s7" id="commands" aria-labelledby="cmd-title">
+        <h2 class="panel-title" id="cmd-title">Six commands, zero friction</h2>
+        <p class="panel-sub">Type <code>!</code> in the overlay to see them all. Saved-session names offer a delete button.</p>
+
+        <ul class="cmds">
+          <li class="cmd"><span class="k">!s</span><div><h3>Search the web</h3><p>Search the web, or jump straight to a domain.</p><button type="button" class="tag" data-q="!s rust async book" data-jump>!s rust async book</button></div></li>
+          <li class="cmd"><span class="k">!b</span><div><h3>Bookmarks</h3><p>Search every bookmark, grouped by folder.</p><button type="button" class="tag" data-q="!b " data-jump>!b project docs</button></div></li>
+          <li class="cmd"><span class="k">!d</span><div><h3>Close duplicates</h3><p>Close duplicate tabs across all windows. Keeps the active, pinned or newest copy.</p><button type="button" class="tag" data-q="!d " data-jump>!d</button></div></li>
+          <li class="cmd"><span class="k">!c</span><div><h3>Close matching</h3><p>Close every tab whose title or URL contains the keyword.</p><button type="button" class="tag" data-q="!c youtube" data-jump>!c youtube</button></div></li>
+          <li class="cmd"><span class="k">!sv</span><div><h3>Save session</h3><p>Snapshot the current window's tabs under a name.</p><button type="button" class="tag" data-q="!sv work" data-jump>!sv work</button></div></li>
+          <li class="cmd"><span class="k">!op</span><div><h3>Open session</h3><p>Restore a saved session by name in a new window.</p><button type="button" class="tag" data-q="!op " data-jump>!op work</button></div></li>
+        </ul>
+      </section>
+
+      <section class="panel s5" id="shortcuts" aria-labelledby="keys-title">
+        <h2 class="panel-title" id="keys-title">All the keys, none of the mouse</h2>
+        <p class="panel-sub">Suggested defaults. Remap any of them in your browser's extension shortcut settings.</p>
+
+        <ul class="keys">
+          <li>Open and close search <span><kbd>Alt</kbd><kbd>Q</kbd></span></li>
+          <li>Select next tab <span><kbd>Alt</kbd><kbd>X</kbd></span></li>
+          <li>Select previous tab <span><kbd>Alt</kbd><kbd>Z</kbd></span></li>
+          <li>Close current tab <span><kbd>Alt</kbd><kbd>W</kbd></span></li>
+          <li>Move tab left or right <span class="soft">set your own</span></li>
+          <li>Next or previous window <span class="soft">set your own</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ═══════ THEMES + PRIVACY ═══════ -->
+    <div class="grid">
+      <section class="panel s5" aria-labelledby="theme-title">
+        <h2 class="panel-title" id="theme-title">Four themes</h2>
+        <p class="panel-sub">The overlay, settings and this page share them. Pick one and the whole site follows.</p>
+        <div class="theme-cards" role="group" aria-label="Choose a theme">
+          <button type="button" class="theme-card" data-theme-set="tabaru" aria-pressed="true" style="--b:#1a1912;--a:#cfa738;--f:#f0e6c0"><span class="sw"><i></i><i></i><i></i></span><span class="nm">Tabaru</span></button>
+          <button type="button" class="theme-card" data-theme-set="forest" aria-pressed="false" style="--b:#111c15;--a:#a0c030;--f:#c4d8a0"><span class="sw"><i></i><i></i><i></i></span><span class="nm">Forest</span></button>
+          <button type="button" class="theme-card" data-theme-set="mocha" aria-pressed="false" style="--b:#1e1e2e;--a:#cba6f7;--f:#cdd6f4"><span class="sw"><i></i><i></i><i></i></span><span class="nm">Mocha</span></button>
+          <button type="button" class="theme-card" data-theme-set="midnight" aria-pressed="false" style="--b:#0d1117;--a:#58a6ff;--f:#c9d1d9"><span class="sw"><i></i><i></i><i></i></span><span class="nm">Midnight</span></button>
+        </div>
+      </section>
+
+      <section class="panel privacy s7" aria-labelledby="privacy-title">
+        <div class="glow" aria-hidden="true"></div>
+        <div>
+          <h2 class="panel-title" id="privacy-title">Your tabs stay in your browser</h2>
+          <p class="panel-sub">No analytics, no ads, no backend. The weather widget and random wallpaper are optional, and they talk to Open-Meteo, wttr.in and Picsum straight from your browser.</p>
+        </div>
+        <div class="tags">
+          <span class="tag">No analytics</span>
+          <span class="tag">No backend</span>
+          <span class="tag">GPL-3.0</span>
+          <a href="privacy.html" class="tag">Read the policy</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══════ INSTALL ═══════ -->
+    <section class="install" id="install" aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title">Take back the tab bar</h2>
+        <p>Free and open source. Chrome, Edge and Opera install from the Chrome Web Store. Firefox takes the latest .xpi from GitHub Releases.</p>
+        <p class="src">Or build it yourself: <code>npm run build chrome</code></p>
+      </div>
+      <div class="actions">
+        <a href="https://chromewebstore.google.com/detail/tabaru/ameinjfiidfphkdbmdhlebibjgafdokc" target="_blank" rel="noopener" class="btn">
+          <span>Chrome, Edge, Opera <small>Chrome Web Store</small></span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
+        <a href="https://github.com/echosonusharma/tabaru/releases/latest" target="_blank" rel="noopener" class="btn">
+          <span>Firefox <small>.xpi from GitHub</small></span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>Tabaru v0.10.7 · © 2026 Sonu Sharma · GPL-3.0</span>
+    <ul>
+      <li><a href="#search">Search</a></li>
+      <li><a href="#newtab">New tab</a></li>
+      <li><a href="#commands">Commands</a></li>
+      <li><a href="#shortcuts">Shortcuts</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener">GitHub</a></li>
     </ul>
-    <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="nav-cta">
-      ★ GitHub
-    </a>
-  </div>
-</nav>
+  </footer>
 
-<main>
-
-<!-- ═══════ HERO ═══════ -->
-<section class="hero">
-  <div class="hero-bg"></div>
-  <div class="hero-inner">
-    <div>
-      <div class="hero-badge">
-        <span class="dot"></span>
-        vvvv0.10.7 &nbsp;·&nbsp; open source &nbsp;·&nbsp; MV3
-      </div>
-      <h1>
-        Tab management,<br />
-        <span class="accent">keyboard first.</span>
-      </h1>
-      <p class="hero-tagline">
-        Fuzzy-search every open tab, restore closed sessions, auto-group by URL pattern, and replace your new tab page - without leaving the home row.
-      </p>
-      <div class="cta-row">
-        <a href="https://chromewebstore.google.com/detail/tabaru/ameinjfiidfphkdbmdhlebibjgafdokc" target="_blank" rel="noopener" class="btn btn-primary">
-          Install for Chrome <span class="btn-arrow">→</span>
-        </a>
-        <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="btn btn-secondary">
-          View source
-        </a>
-      </div>
-
-      <ul class="hero-meta">
-        <li><span class="k">Browsers</span><span class="v">Chrome · Firefox · Edge · Opera</span></li>
-        <li><span class="k">License</span><span class="v">GPL-3.0</span></li>
-        <li><span class="k">Trackers</span><span class="v">0</span></li>
-        <li><span class="k">Backend</span><span class="v">None</span></li>
-      </ul>
-    </div>
-
-    <!-- Demo terminal -->
-    <div class="terminal">
-      <div class="term-bar">
-        <span class="dot r"></span>
-        <span class="dot y"></span>
-        <span class="dot g"></span>
-        <span class="term-title">tabaru-fuzzy search</span>
-      </div>
-      <div class="term-body">
-        <div><span class="term-prompt"></span><span class="term-input">github pull</span></div>
-
-        <div class="term-section">Open tabs · 4</div>
-
-        <div class="term-result active">
-          <span class="fav" style="background:#cfa738"></span>
-          <span>
-            <div class="title">PR #142 · fix weather cache TTL</div>
-            <div class="url">github.com/echosonusharma/tabaru/pull/142</div>
-          </span>
-          <span class="mono" style="color:var(--gold)">↵</span>
-        </div>
-
-        <div class="term-result">
-          <span class="fav" style="background:#e05470"></span>
-          <span>
-            <div class="title">Pull requests · echosonusharma</div>
-            <div class="url">github.com/pulls</div>
-          </span>
-        </div>
-
-        <div class="term-result">
-          <span class="fav" style="background:#7faa3a"></span>
-          <span>
-            <div class="title">github.com/anthropics/claude-code</div>
-            <div class="url">github.com/anthropics/claude-code</div>
-          </span>
-        </div>
-
-        <div class="term-section">Recently closed · 12</div>
-
-        <div class="term-result">
-          <span class="fav" style="background:#666"></span>
-          <span>
-            <div class="title">PR review checklist - Notion</div>
-            <div class="url">notion.so/...</div>
-          </span>
-        </div>
-
-        <div class="term-result">
-          <span class="fav" style="background:#4a8ec9"></span>
-          <span>
-            <div class="title">Pulling changes · git docs</div>
-            <div class="url">git-scm.com/docs/git-pull</div>
-          </span>
-        </div>
-
-        <div class="term-hint">
-          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-          <span><kbd>↵</kbd> open</span>
-          <span><kbd>⌥</kbd><kbd>W</kbd> close</span>
-          <span><kbd>esc</kbd> dismiss</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <a href="#features" class="scroll-cue" aria-label="Scroll to features">
-    <span>scroll</span>
-    <span class="arrow">↓</span>
-  </a>
-</section>
-
-<!-- ═══════ FEATURES (BENTO) ═══════ -->
-<section id="features">
-  <div class="section-head">
-    <div class="section-label">Features</div>
-    <h2 class="section-title">Everything tabs should be</h2>
-    <p class="section-sub">Built for the kind of person who has 87 tabs open and a strong opinion about it.</p>
-  </div>
-
-  <div class="features">
-    <div class="f-card">
-      <span class="f-tag">Primary</span>
-      <h3>Fuzzy tab search</h3>
-      <p>One overlay searches every open tab, every window, and every recently closed session. Sub-millisecond match with character-rank scoring.</p>
-      <ul class="f-list">
-        <li>Searches both title and URL simultaneously</li>
-        <li>Switch to any open tab instantly</li>
-        <li>Restore recently closed tabs and windows</li>
-        <li>Close the current tab without touching the mouse</li>
-        <li>Reorder tabs left or right with a keypress (wraps around, skips pinned)</li>
-      </ul>
-    </div>
-
-    <div class="f-card">
-      <span class="f-tag">Chromium</span>
-      <h3>Auto tab groups</h3>
-      <p>Define URL pattern rules. Matching tabs auto-group with a custom title, color, and collapse state. Set it once, forget it.</p>
-      <div class="f-pattern"><code>https://*.github.com/*</code></div>
-      <div class="tab-viz">
-        <span class="tab g1">github.com</span>
-        <span class="tab g1">github.com</span>
-        <span class="tab g2">figma.com</span>
-        <span class="tab g2">figma.com</span>
-        <span class="tab g3">localhost</span>
-      </div>
-    </div>
-
-    <div class="f-card">
-      <span class="f-tag">Appearance</span>
-      <h3>Themes</h3>
-      <p>Four built-in themes. Swap instantly from settings, no reload required.</p>
-      <div class="theme-swatches">
-        <div class="theme-swatch"><span class="swatch-dot" style="background:#cfa738"></span>Tabaru</div>
-        <div class="theme-swatch"><span class="swatch-dot" style="background:#7faa3a"></span>Forest</div>
-        <div class="theme-swatch"><span class="swatch-dot" style="background:#c97b4f"></span>Mocha</div>
-        <div class="theme-swatch"><span class="swatch-dot" style="background:#4a8ec9"></span>Midnight</div>
-      </div>
-    </div>
-
-    <div class="f-card">
-      <span class="f-tag">New tab</span>
-      <h3>New tab that earns its keep</h3>
-      <p>Replaces the browser default with a clean, useful dashboard.</p>
-      <ul class="f-list">
-        <li>Clock with 12h / 24h toggle</li>
-        <li>Live weather via Open-Meteo or wttr.in</li>
-        <li>Animated weather effects</li>
-        <li>Quick-access links from most-visited sites</li>
-        <li>Wallpaper: solid color, gradient, or random photo</li>
-      </ul>
-    </div>
-
-    <div class="f-card">
-      <span class="f-tag">Sessions</span>
-      <h3>Save &amp; restore sessions</h3>
-      <p>Snapshot any window's tabs under a name. Restore in a new window anytime. Browse recently closed tabs from the same overlay.</p>
-      <ul class="f-list">
-        <li><code>!sv work</code> snapshot current window</li>
-        <li><code>!op work</code> restore in a new window</li>
-      </ul>
-    </div>
-
-    <div class="f-card">
-      <span class="f-tag">Privacy</span>
-      <h3>Zero telemetry</h3>
-      <p>No analytics, no tracking, no remote backend. Browsing data stays in the browser. The only outbound calls are optional weather and wallpaper fetches you explicitly opt into.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════ COMMANDS ═══════ -->
-<section id="commands" class="cmd-section">
-  <div class="section-head">
-    <div class="section-label">Commands</div>
-    <h2 class="section-title">Six commands, zero friction</h2>
-    <p class="section-sub">Type directly in the search overlay. Prefix with <code>!</code> to activate.</p>
-  </div>
-  <div class="cmd-grid">
-    <div class="cmd-item">
-      <span class="cmd-badge">!s</span>
-      <div>
-        <div class="cmd-title">Web search</div>
-        <div class="cmd-desc">Search the web or navigate directly to a domain, no new tab needed.</div>
-        <span class="cmd-ex">!s rust async book</span>
-      </div>
-    </div>
-    <div class="cmd-item">
-      <span class="cmd-badge">!b</span>
-      <div>
-        <div class="cmd-title">Bookmark search</div>
-        <div class="cmd-desc">Fuzzy-search all bookmarks, grouped by folder.</div>
-        <span class="cmd-ex">!b project docs</span>
-      </div>
-    </div>
-    <div class="cmd-item">
-      <span class="cmd-badge">!d</span>
-      <div>
-        <div class="cmd-title">Close duplicates</div>
-        <div class="cmd-desc">Close all duplicate tabs across every window. Keeps the active, pinned, or newest copy.</div>
-        <span class="cmd-ex">!d</span>
-      </div>
-    </div>
-    <div class="cmd-item">
-      <span class="cmd-badge">!c</span>
-      <div>
-        <div class="cmd-title">Bulk close</div>
-        <div class="cmd-desc">Close every tab whose title or URL matches the query.</div>
-        <span class="cmd-ex">!c youtube</span>
-      </div>
-    </div>
-    <div class="cmd-item">
-      <span class="cmd-badge">!sv</span>
-      <div>
-        <div class="cmd-title">Save session</div>
-        <div class="cmd-desc">Snapshot the current window's tabs under a name for later.</div>
-        <span class="cmd-ex">!sv work</span>
-      </div>
-    </div>
-    <div class="cmd-item">
-      <span class="cmd-badge">!op</span>
-      <div>
-        <div class="cmd-title">Open session</div>
-        <div class="cmd-desc">Restore a previously saved session in a new browser window.</div>
-        <span class="cmd-ex">!op work</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════ SHORTCUTS ═══════ -->
-<section id="shortcuts" class="kbd-section">
-  <div class="section-head">
-    <div class="section-label">Keyboard</div>
-    <h2 class="section-title">All the keys, none of the mouse</h2>
-    <p class="section-sub">Suggested defaults shown. Every shortcut, including <kbd>Alt</kbd><kbd>Q</kbd>, is fully remappable via your browser's extension shortcut settings.</p>
-  </div>
-
-  <div class="kbd-grid">
-    <div class="kbd-row">
-      <span class="label">Open search overlay</span>
-      <span class="kbd-group"><kbd>Alt</kbd><kbd>Q</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Next tab</span>
-      <span class="kbd-group"><kbd>Alt</kbd><kbd>X</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Previous tab</span>
-      <span class="kbd-group"><kbd>Alt</kbd><kbd>Z</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Close current tab</span>
-      <span class="kbd-group"><kbd>Alt</kbd><kbd>W</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Move tab left</span>
-      <span class="kbd-group"><kbd>custom</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Move tab right</span>
-      <span class="kbd-group"><kbd>custom</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Next window</span>
-      <span class="kbd-group"><kbd>custom</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Previous window</span>
-      <span class="kbd-group"><kbd>custom</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Web search</span>
-      <span class="kbd-group"><kbd>!</kbd><kbd>s</kbd></span>
-    </div>
-    <div class="kbd-row">
-      <span class="label">Bookmark search</span>
-      <span class="kbd-group"><kbd>!</kbd><kbd>b</kbd></span>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════ STATS ═══════ -->
-<section>
-  <div class="section-head">
-    <div class="section-label">By the numbers</div>
-    <h2 class="section-title">Small footprint, large value</h2>
-  </div>
-  <div class="stats">
-    <div class="stat">
-      <div class="stat-num">0</div>
-      <div class="stat-label">Trackers</div>
-    </div>
-    <div class="stat">
-      <div class="stat-num">0</div>
-      <div class="stat-label">Remote backends</div>
-    </div>
-    <div class="stat">
-      <div class="stat-num">All</div>
-      <div class="stat-label">Chromium + Firefox</div>
-    </div>
-    <div class="stat">
-      <div class="stat-num">MV3</div>
-      <div class="stat-label">Manifest version</div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════ INSTALL CTA ═══════ -->
-<div id="install" class="cta-strip">
-  <h2>Ready to take back the tab bar?</h2>
-  <p>Free, open source, no account required. Get it from the Chrome Web Store, or clone and build for any Chromium browser or Firefox.</p>
-  <div class="cta-row">
-    <a href="https://chromewebstore.google.com/detail/tabaru/ameinjfiidfphkdbmdhlebibjgafdokc" target="_blank" rel="noopener" class="btn btn-primary">
-      Chrome Web Store <span class="btn-arrow">→</span>
-    </a>
-    <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="btn btn-secondary">
-      View on GitHub
-    </a>
-    <a href="privacy.html" class="btn btn-secondary">Privacy policy</a>
-  </div>
 </div>
 
-</main>
-
-<!-- ═══════ FOOTER ═══════ -->
-<footer>
-  <div class="footer-inner">
-    <a href="/" class="footer-logo">
-      <img src="images/tabaru-icon.svg" alt="Tabaru" />
-      <span>tabaru · 2026</span>
-    </a>
-    <ul class="footer-links">
-      <li><a href="#features">features</a></li>
-      <li><a href="#commands">commands</a></li>
-      <li><a href="#shortcuts">shortcuts</a></li>
-      <li><a href="privacy.html">privacy</a></li>
-      <li><a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener">github</a></li>
-    </ul>
-    <span class="footer-copy">© Sonu Sharma · GPL-3.0</span>
-  </div>
-</footer>
-
+<script src="home.js"></script>
 </body>
 </html>

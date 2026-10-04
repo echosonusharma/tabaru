@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="tabaru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,7 @@
   <meta name="description" content="Tabaru privacy policy. Tabaru is an offline-first browser extension that processes all data locally in your browser. No remote servers, no analytics, no tracking, no ads." />
   <meta name="keywords" content="Tabaru privacy, browser extension privacy, no tracking, offline-first, open source privacy policy" />
   <meta name="author" content="Sonu Sharma" />
-  <meta name="theme-color" content="#cfa738" />
+  <meta name="theme-color" content="#100f0a" />
   <link rel="canonical" href="https://tabaru.app/privacy.html" />
 
   <meta property="og:type" content="website" />
@@ -34,60 +34,68 @@
   <link rel="icon" type="image/png" sizes="128x128" href="images/icon-128.png" />
   <link rel="apple-touch-icon" sizes="128x128" href="images/icon-128.png" />
   <link rel="shortcut icon" href="images/icon-32.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="fonts/outfit-600.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-<!-- ═══════ NAV ═══════ -->
-<nav>
-  <div class="nav-inner">
+<div class="page">
+
+  <header class="nav">
     <a href="index.html" class="nav-logo">
-      <img src="images/tabaru-icon.svg" alt="Tabaru" />
-      <span>tabaru</span>
+      <img src="images/tabaru-icon.svg" alt="" width="30" height="30" />
+      <span>Tabaru</span>
     </a>
-    <ul class="nav-links">
-      <li><a href="index.html#features">features</a></li>
-      <li><a href="index.html#shortcuts">shortcuts</a></li>
-      <li><a href="index.html#install">install</a></li>
-      <li><a href="privacy.html">privacy</a></li>
-    </ul>
-    <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="nav-cta">
-      ★ GitHub
-    </a>
-  </div>
-</nav>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a href="index.html#search">Search</a></li>
+        <li><a href="index.html#newtab">New tab</a></li>
+        <li><a href="index.html#commands">Commands</a></li>
+        <li><a href="index.html#shortcuts">Shortcuts</a></li>
+        <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+      </ul>
+    </nav>
+    <div class="nav-end">
+      <div class="theme-dots" role="group" aria-label="Site theme">
+        <button type="button" data-theme-set="tabaru" aria-label="Tabaru theme" title="Tabaru" aria-pressed="true" style="--dot:#cfa738"></button>
+        <button type="button" data-theme-set="forest" aria-label="Forest theme" title="Forest" aria-pressed="false" style="--dot:#a0c030"></button>
+        <button type="button" data-theme-set="mocha" aria-label="Mocha theme" title="Mocha" aria-pressed="false" style="--dot:#cba6f7"></button>
+        <button type="button" data-theme-set="midnight" aria-label="Midnight theme" title="Midnight" aria-pressed="false" style="--dot:#58a6ff"></button>
+      </div>
+      <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener" class="btn btn-sm">GitHub</a>
+    </div>
+  </header>
 
-<main>
+  <main>
 
-<!-- ═══════ PAGE HEADER ═══════ -->
-<div class="page-head">
-  <div class="section-label">Legal</div>
-  <h1>Privacy Policy</h1>
-  <p class="sub">What Tabaru does with your data - in plain language.<br />Short version: nothing leaves your browser.</p>
-  <span class="updated">Last updated: June 17, 2026</span>
-</div>
+    <div class="grid">
+      <section class="panel legal-head">
+        <div>
+          <h1>Privacy policy</h1>
+          <p>What Tabaru does with your data, in plain language. Short version: your tabs stay in your browser.</p>
+        </div>
+        <span class="tag">Updated October 4, 2026</span>
+      </section>
+    </div>
 
-<!-- ═══════ PROSE ═══════ -->
-<div class="prose-wrap">
-  <aside class="prose-toc">
-    <h4>Contents</h4>
-    <ul>
-      <li><a href="#overview">Overview</a></li>
-      <li><a href="#data">Data handling</a></li>
-      <li><a href="#permissions">Permissions</a></li>
-      <li><a href="#network">Network activity</a></li>
-      <li><a href="#browser">Browser-specific</a></li>
-      <li><a href="#third-party">Third-party</a></li>
-      <li><a href="#choices">Your choices</a></li>
-      <li><a href="#oss">Open source</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
-  </aside>
+    <div class="grid">
+      <aside class="panel s3 toc" aria-label="Contents">
+        <h2 class="panel-title">Contents</h2>
+        <ul>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#data">Data handling</a></li>
+          <li><a href="#permissions">Permissions</a></li>
+          <li><a href="#network">Network activity</a></li>
+          <li><a href="#browser">Browser-specific</a></li>
+          <li><a href="#third-party">Third-party sharing</a></li>
+          <li><a href="#choices">Your choices</a></li>
+          <li><a href="#oss">Open source</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </aside>
 
-  <article class="prose">
+      <article class="panel prose s9">
 
     <h2 id="overview">Overview</h2>
     <p>
@@ -116,66 +124,39 @@
 
     <h2 id="permissions">Permissions Explained</h2>
 
-    <div class="perm-block">
-      <strong>storage</strong>
-      <p>Save extension settings and other local extension state.</p>
-    </div>
-    <div class="perm-block">
-      <strong>tabs</strong>
-      <p>Read and manage open tabs - titles, URLs, and tab state needed for search and navigation features.</p>
-    </div>
-    <div class="perm-block">
-      <strong>tabGroups · Chromium only</strong>
-      <p>Read and manage tab groups on Chromium-based browsers.</p>
-    </div>
-    <div class="perm-block">
-      <strong>sessions</strong>
-      <p>Access recently closed tabs or windows and related session state.</p>
-    </div>
-    <div class="perm-block">
-      <strong>activeTab</strong>
-      <p>Interact with the tab you are currently viewing when a feature is triggered by you.</p>
-    </div>
-    <div class="perm-block">
-      <strong>scripting</strong>
-      <p>Inject extension-controlled UI or scripts into pages when needed for extension features.</p>
-    </div>
-    <div class="perm-block">
-      <strong>idle</strong>
-      <p>Detect browser or device idle state so Tabaru can keep internal state in sync safely.</p>
-    </div>
-    <div class="perm-block">
-      <strong>search</strong>
-      <p>Interact with the browser's search capability for the <code>!s</code> command.</p>
-    </div>
-    <div class="perm-block">
-      <strong>bookmarks</strong>
-      <p>Read bookmark data for the <code>!b</code> bookmark search command.</p>
-    </div>
-    <div class="perm-block">
-      <strong>favicon · Chromium only</strong>
-      <p>Access favicon resources for display in the search overlay UI.</p>
-    </div>
-    <div class="perm-block">
-      <strong>topSites</strong>
-      <p>Read the browser's most-visited sites list to populate quick-access shortcuts on the new tab page.</p>
-    </div>
-    <div class="perm-block">
-      <strong>host_permissions (<code>&lt;all_urls&gt;</code>)</strong>
-      <p>Required so the extension can run on pages where features are invoked and access page context across sites. Used only for tab management, search, bookmarks, session, and page-integration features.</p>
-    </div>
+    <div class="perm"><strong>storage</strong><p>Save extension settings and other local extension state.</p></div>
+    <div class="perm"><strong>tabs</strong><p>Read and manage open tabs - titles, URLs, and tab state needed for search and navigation features.</p></div>
+    <div class="perm"><strong>tabGroups<span>Chromium only</span></strong><p>Read and manage tab groups on Chromium-based browsers.</p></div>
+    <div class="perm"><strong>sessions</strong><p>Access recently closed tabs or windows and related session state.</p></div>
+    <div class="perm"><strong>activeTab</strong><p>Interact with the tab you are currently viewing when a feature is triggered by you.</p></div>
+    <div class="perm"><strong>scripting</strong><p>Inject extension-controlled UI or scripts into pages when needed for extension features.</p></div>
+    <div class="perm"><strong>idle</strong><p>Detect browser or device idle state so Tabaru can keep internal state in sync safely.</p></div>
+    <div class="perm"><strong>search</strong><p>Interact with the browser's search capability for the <code>!s</code> command.</p></div>
+    <div class="perm"><strong>bookmarks</strong><p>Read bookmark data for the <code>!b</code> bookmark search command.</p></div>
+    <div class="perm"><strong>favicon<span>Chromium only</span></strong><p>Access favicon resources for display in the search overlay UI.</p></div>
+    <div class="perm"><strong>topSites</strong><p>Read the browser's most-visited sites list to populate quick-access shortcuts on the new tab page.</p></div>
+    <div class="perm"><strong>host_permissions (<code>&lt;all_urls&gt;</code>)</strong><p>Required so the extension can run on pages where features are invoked and access page context across sites. Used only for tab management, search, bookmarks, session, and page-integration features.</p></div>
+
+    <p>Permission names reflect browser APIs and may sound broad, but they are requested to support the extension's tab management, search, bookmarks, session, and page-integration features.</p>
 
     <h2 id="network">Network Activity</h2>
+    <p>Tabaru is intended to work without a remote service operated by the developer.</p>
     <p>
-      Tabaru works without a remote service operated by the developer. Two optional features make outbound requests:
+      Core tab management, search, and navigation features are fully local. Favicon images shown in the UI
+      come from your browser or from the sites themselves through the extension; Tabaru does not send site
+      information to any favicon service.
     </p>
+    <p>Some optional features contact third-party services directly from your browser when you enable them:</p>
     <ul>
-      <li><strong>Weather widget</strong> - when enabled on the new tab page, requests are sent to public weather APIs (Open-Meteo or wttr.in) with the city name you configure. Responses are cached locally for 10 minutes. No personal data beyond the configured city is attached.</li>
-      <li><strong>Random wallpaper</strong> - when the "random photo" wallpaper provider is selected, images are fetched from Picsum Photos via standard HTTPS. No extension-specific data is attached.</li>
+      <li><strong>Weather widget</strong> - sends the city name you configure to Open-Meteo (<code>open-meteo.com</code>), wttr.in (<code>wttr.in</code>), and their geocoding endpoints. If no city is configured, Open-Meteo mode performs an IP geolocation lookup against <code>ipinfo.io</code>, and wttr.in mode lets wttr.in infer your location from your IP address; either way your IP address is sent to that service.</li>
+      <li><strong>Wallpaper providers</strong> - the Lorem Picsum option loads background images from <code>picsum.photos</code>.</li>
     </ul>
     <p>
-      Aside from these optional, user-configured features, Tabaru is not intended to send browsing data
-      to any developer-controlled server.
+      Requests to these services are made by your browser as with any website visit, so those services see
+      your IP address and the specific request you make (for example, the city name you typed). Weather results
+      may be cached locally in extension storage to reduce repeat requests. Aside from these optional,
+      user-configured features and browser-mediated access required for extension features, Tabaru is not
+      intended to send your browsing data to a developer-controlled server.
     </p>
 
     <h2 id="browser">Browser-Specific Notes</h2>
@@ -215,26 +196,22 @@
     </p>
 
   </article>
-</div>
+    </div>
 
-</main>
+  </main>
 
-<!-- ═══════ FOOTER ═══════ -->
-<footer>
-  <div class="footer-inner">
-    <a href="index.html" class="footer-logo">
-      <img src="images/tabaru-icon.svg" alt="Tabaru" />
-      <span>tabaru · 2026</span>
-    </a>
-    <ul class="footer-links">
-      <li><a href="index.html#features">features</a></li>
-      <li><a href="index.html#shortcuts">shortcuts</a></li>
-      <li><a href="privacy.html">privacy</a></li>
-      <li><a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener">github</a></li>
+  <footer class="footer">
+    <span>Tabaru · © 2026 Sonu Sharma · GPL-3.0</span>
+    <ul>
+      <li><a href="index.html#search">Search</a></li>
+      <li><a href="index.html#newtab">New tab</a></li>
+      <li><a href="index.html#commands">Commands</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener">GitHub</a></li>
     </ul>
-    <span class="footer-copy">© Sonu Sharma · GPL-3.0</span>
-  </div>
-</footer>
+  </footer>
+
+</div>
 
 </body>
 </html>
