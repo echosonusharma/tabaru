@@ -1,34 +1,7 @@
-import browser from "webextension-polyfill";
-import { getShortcutsPageUrl, logger } from "../../utils";
+import type browser from "webextension-polyfill";
 import { h, Fragment } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
-import '../../../styles/settings.css';
-
-export async function checkAndPromptShortcuts(): Promise<void> {
-    try {
-        const commands = await browser.commands.getAll();
-        const missingShortcuts = commands.filter(
-            (cmd) => cmd.name !== "_execute_action" && cmd.name !== "_execute_browser_action" && !cmd.shortcut
-        );
-
-        if (missingShortcuts.length > 0) {
-            // Cannot force set keys, prompt user by opening the extensions shortcut page
-            await openShortcutSettings();
-        }
-    } catch (error) {
-        logger(`Error checking shortcuts:`, error);
-    }
-}
-
-async function openShortcutSettings(): Promise<void> {
-    const url = getShortcutsPageUrl();
-    try {
-        await browser.tabs.create({ url });
-    } catch {
-        window.open(url, "_blank", "noopener,noreferrer");
-    }
-}
-
+import { getAssignableCommands, openShortcutSettings } from './core';
 
 export const ShortcutsIcon = () => (
     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -43,11 +16,7 @@ export function ShortcutsSection() {
     const [shortcuts, setShortcuts] = useState<browser.Commands.Command[]>([]);
 
     useEffect(() => {
-        browser.commands.getAll().then((cmds) => {
-            setShortcuts(
-                cmds.filter((c) => c.name && c.name !== '_execute_action' && c.name !== '_execute_browser_action')
-            );
-        });
+        getAssignableCommands().then(setShortcuts);
     }, []);
 
     const hasMissing = shortcuts.some((s) => !s.shortcut);

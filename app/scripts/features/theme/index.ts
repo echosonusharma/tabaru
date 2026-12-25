@@ -7,7 +7,6 @@ export interface Theme {
   id: ThemeId;
   name: string;
   accent: string;
-  bg: string;
   rootVars: Record<string, string>;
   contentVars: Record<string, string>;
 }
@@ -17,14 +16,12 @@ export const THEMES: Theme[] = [
     id: 'tabaru',
     name: 'Tabaru',
     accent: '#cfa738',
-    bg: '#1a1912',
     rootVars: {
       '--color-bg': '#1a1912',
       '--color-bg-secondary': '#9a8a68',
       '--color-accent': '#cfa738',
       '--color-accent-rgb': '207, 167, 56',
       '--color-accent-hover': '#e0bc4a',
-      '--color-accent-light': '#fff3cd',
       '--color-fg': '#f0e6c0',
       '--color-fg-rgb': '240, 230, 192',
       '--color-sidebar': '#100f0a',
@@ -48,14 +45,12 @@ export const THEMES: Theme[] = [
     id: 'forest',
     name: 'Forest',
     accent: '#a0c030',
-    bg: '#111c15',
     rootVars: {
       '--color-bg': '#111c15',
       '--color-bg-secondary': '#7a9860',
       '--color-accent': '#a0c030',
       '--color-accent-rgb': '160, 192, 48',
       '--color-accent-hover': '#b8d840',
-      '--color-accent-light': '#e4f0b8',
       '--color-fg': '#c4d8a0',
       '--color-fg-rgb': '196, 216, 160',
       '--color-sidebar': '#0d1610',
@@ -79,14 +74,12 @@ export const THEMES: Theme[] = [
     id: 'mocha',
     name: 'Mocha',
     accent: '#cba6f7',
-    bg: '#1e1e2e',
     rootVars: {
       '--color-bg': '#1e1e2e',
       '--color-bg-secondary': '#8490b8',
       '--color-accent': '#cba6f7',
       '--color-accent-rgb': '203, 166, 247',
       '--color-accent-hover': '#d4b8ff',
-      '--color-accent-light': '#ede9fe',
       '--color-fg': '#cdd6f4',
       '--color-fg-rgb': '205, 214, 244',
       '--color-sidebar': '#11111b',
@@ -110,14 +103,12 @@ export const THEMES: Theme[] = [
     id: 'midnight',
     name: 'Midnight',
     accent: '#58a6ff',
-    bg: '#0d1117',
     rootVars: {
       '--color-bg': '#0d1117',
       '--color-bg-secondary': '#6888b0',
       '--color-accent': '#58a6ff',
       '--color-accent-rgb': '88, 166, 255',
       '--color-accent-hover': '#79b8ff',
-      '--color-accent-light': '#cae8ff',
       '--color-fg': '#c9d1d9',
       '--color-fg-rgb': '201, 209, 217',
       '--color-sidebar': '#0a0d14',

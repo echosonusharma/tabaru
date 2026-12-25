@@ -1,5 +1,5 @@
 import browser from "webextension-polyfill";
-import { ExtensionMessage, StoreType } from "./types";
+import { BackgroundAction, BackgroundMessage, BackgroundResponse, StoreType } from "./types";
 
 export const IS_FIREFOX = typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("firefox");
 
@@ -63,25 +63,12 @@ function getBrowserKey(): BrowserKey {
   return "chromium";
 }
 
-export function getBrowserConfig(): BrowserConfig {
-  return BROWSER_CONFIG_MAP[getBrowserKey()];
-}
-
+/** Every known new tab URL, plus our own page (Firefox reports its moz-extension:// URL). */
 export function getNewTabUrls(): Set<string> {
-  const browserConfig = getBrowserConfig();
-  const sharedUrls = new Set<string>();
-
-  for (const config of Object.values(BROWSER_CONFIG_MAP)) {
-    for (const newTabUrl of config.newTabUrls) {
-      sharedUrls.add(newTabUrl);
-    }
-  }
-
-  for (const newTabUrl of browserConfig.newTabUrls) {
-    sharedUrls.add(newTabUrl);
-  }
-
-  return sharedUrls;
+  return new Set([
+    ...Object.values(BROWSER_CONFIG_MAP).flatMap((config) => config.newTabUrls),
+    browser.runtime.getURL("newtab.html"),
+  ]);
 }
 
 export class Store<T> {
@@ -99,9 +86,9 @@ export class Store<T> {
    * Get data from storage.
    * @returns The stored data or undefined if not found.
    */
-  public async get(): Promise<T> {
+  public async get(): Promise<T | undefined> {
     const data = await this.storageEngine.get(this.keyName);
-    return data[this.keyName] as T;
+    return data[this.keyName] as T | undefined;
   }
 
   /**
@@ -115,13 +102,16 @@ export class Store<T> {
   }
 }
 
-export function logger(...args: any[]): void {
+export function logger(...args: unknown[]): void {
   console.log("\x1b[95m%s\x1b[0m", "Tabaru:", ...args);
 }
 
-export async function broadcastMsgToServiceWorker(data: ExtensionMessage): Promise<any> {
+/** Resolves to null when the service worker cannot be reached or its handler failed. */
+export async function broadcastMsgToServiceWorker<A extends BackgroundAction>(
+  message: BackgroundMessage<A>
+): Promise<BackgroundResponse<A> | null> {
   try {
-    return await browser.runtime.sendMessage(data);
+    return (await browser.runtime.sendMessage(message)) as BackgroundResponse<A>;
   } catch (err) {
     logger("Service worker not available:", err);
     return null;
@@ -129,7 +119,7 @@ export async function broadcastMsgToServiceWorker(data: ExtensionMessage): Promi
 }
 
 export function getShortcutsPageUrl(): string {
-  return getBrowserConfig().shortcutsPageUrl;
+  return BROWSER_CONFIG_MAP[getBrowserKey()].shortcutsPageUrl;
 }
 
 export async function openSettingsPage(): Promise<void> {
@@ -139,16 +129,5 @@ export async function openSettingsPage(): Promise<void> {
   } catch (e) {
     logger("Error opening settings page", e);
     window.open(url, "_blank", "noopener,noreferrer");
-  }
-}
-
-export function looksLikeDomain(input: string): boolean {
-  try {
-    const url = new URL(
-      input.startsWith("http") ? input : `http://${input}`
-    );
-    return url.hostname.includes(".");
-  } catch {
-    return false;
   }
 }

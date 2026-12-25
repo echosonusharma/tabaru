@@ -1,9 +1,10 @@
 import { h } from 'preact';
-import { useState, useEffect, useRef } from 'preact/hooks';
-import browser from 'webextension-polyfill';
+import { useState, useEffect } from 'preact/hooks';
+import { broadcastMsgToServiceWorker } from '../../../utils';
 import type { WeatherWidgetConfig, EffectId } from '../types';
+import type { WeatherData } from '../weather_api';
 
-export function wmoToEffect(code: number): EffectId {
+function wmoToEffect(code: number): EffectId {
   if (code === 0) return 'stars';             // clear sky
   if (code <= 3)  return 'none';              // cloudy
   if (code <= 48) return 'fog';               // fog / rime fog
@@ -12,14 +13,6 @@ export function wmoToEffect(code: number): EffectId {
   if (code <= 82) return 'rain';              // rain showers
   if (code <= 86) return 'snow';              // snow showers
   return 'storm';                             // thunderstorm
-}
-
-interface WeatherData {
-  city: string;
-  temp: number;
-  feelsLike: number;
-  humidity: number;
-  weatherCode: number;
 }
 
 function wmoEmoji(code: number): string {
@@ -36,51 +29,48 @@ function wmoEmoji(code: number): string {
 }
 
 async function fetchWeather(config: WeatherWidgetConfig): Promise<WeatherData> {
-  const result = await browser.runtime.sendMessage({
+  const result = await broadcastMsgToServiceWorker({
     action: 'fetchWeather',
     data: { provider: config.provider, city: config.city, unit: config.unit },
-  }) as any;
+  });
   if (!result) throw new Error('no result');
-  if (result.error) throw new Error(result.error);
-  return result as WeatherData;
+  if ('error' in result) throw new Error(result.error);
+  return result;
+}
+
+function resolveEffect(config: WeatherWidgetConfig, weatherCode: number | null): EffectId {
+  if (!config.enableEffects) return 'none';
+  if (config.effectOverride !== 'auto') return config.effectOverride;
+  return weatherCode === null ? 'none' : wmoToEffect(weatherCode);
 }
 
 export function WeatherWidget({ config, onEffectChange }: {
   config: WeatherWidgetConfig;
-  onEffectChange?: (effect: EffectId) => void;
+  onEffectChange: (effect: EffectId) => void;
 }) {
   const [data, setData] = useState<WeatherData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const lastCodeRef = useRef<number | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    if (!config.enableEffects) { onEffectChange?.('none'); return; }
-    if (config.effectOverride !== 'auto') { onEffectChange?.(config.effectOverride); return; }
-    // auto + enableEffects toggled on - apply last fetched code if available
-    if (lastCodeRef.current !== null) onEffectChange?.(wmoToEffect(lastCodeRef.current));
-  }, [config.enableEffects, config.effectOverride]);
+  const effect = resolveEffect(config, data?.weatherCode ?? null);
+  useEffect(() => onEffectChange(effect), [effect]);
+  useEffect(() => () => onEffectChange('none'), []);
 
   useEffect(() => {
     let cancelled = false;
     setData(null);
-    setError(null);
+    setFailed(false);
 
     fetchWeather(config)
-      .then((d) => {
-        if (!cancelled) {
-          setData(d);
-          lastCodeRef.current = d.weatherCode;
-          if (config.enableEffects && config.effectOverride === 'auto') {
-            onEffectChange?.(wmoToEffect(d.weatherCode));
-          }
-        }
-      })
-      .catch((e) => { if (!cancelled) setError(e?.message ?? 'unknown error'); });
+      .then((d) => { if (!cancelled) setData(d); })
+      .catch((e) => {
+        console.warn('[Weather] unavailable:', e);
+        if (!cancelled) setFailed(true);
+      });
 
     return () => { cancelled = true; };
   }, [config.city, config.unit, config.provider]);
 
-  if (error) return <div class="nt-weather nt-weather-error">Weather unavailable</div>;
+  if (failed) return <div class="nt-weather nt-weather-error">Weather unavailable</div>;
   if (!data) return null;
 
   return (

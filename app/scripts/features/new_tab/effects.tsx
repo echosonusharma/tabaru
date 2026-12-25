@@ -11,33 +11,40 @@ import STORM_FS from './shaders/storm.frag';
 // ─── WebGL helpers ────────────────────────────────────────────────────────────
 
 function compileShader(gl: WebGLRenderingContext, type: number, src: string): WebGLShader {
-  const s = gl.createShader(type)!;
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  return s;
+  const shader = gl.createShader(type);
+  if (!shader) throw new Error('WebGL context lost');
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
+  return shader;
 }
 
 function createProgram(gl: WebGLRenderingContext, vs: string, fs: string): WebGLProgram {
-  const p = gl.createProgram()!;
-  gl.attachShader(p, compileShader(gl, gl.VERTEX_SHADER, vs));
-  gl.attachShader(p, compileShader(gl, gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(p);
-  return p;
+  const program = gl.createProgram();
+  if (!program) throw new Error('WebGL context lost');
+  for (const shader of [compileShader(gl, gl.VERTEX_SHADER, vs), compileShader(gl, gl.FRAGMENT_SHADER, fs)]) {
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader); // freed together with the program
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(`Shader link failed: ${gl.getProgramInfoLog(program)}`);
+  }
+  return program;
 }
 
 const QUAD_VERTS = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
 
 interface Effect {
   render(t: number, w: number, h: number): void;
-  onMouse?(x: number, y: number): void;
+  onMouse(x: number, y: number): void;
   destroy(): void;
 }
 
 // ─── Effect factory ───────────────────────────────────────────────────────────
 
-function makeQuadEffect(gl: WebGLRenderingContext, fs: string): Effect & { uMouse: WebGLUniformLocation | null } {
+function makeQuadEffect(gl: WebGLRenderingContext, fs: string): Effect {
   const prog = createProgram(gl, QUAD_VS, fs);
-  const buf = gl.createBuffer()!;
+  const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, QUAD_VERTS, gl.STATIC_DRAW);
 
@@ -49,7 +56,6 @@ function makeQuadEffect(gl: WebGLRenderingContext, fs: string): Effect & { uMous
   let mx = 0, my = 0;
 
   return {
-    uMouse,
     render(t, w, h) {
       gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -64,6 +70,10 @@ function makeQuadEffect(gl: WebGLRenderingContext, fs: string): Effect & { uMous
     destroy() { gl.deleteProgram(prog); gl.deleteBuffer(buf); },
   };
 }
+
+const FRAGMENT_SHADERS: Record<Exclude<EffectId, 'none'>, string> = {
+  rain: RAIN_FS, storm: STORM_FS, snow: SNOW_FS, fog: FOG_FS, stars: STARS_FS,
+};
 
 // ─── EffectsCanvas ────────────────────────────────────────────────────────────
 
@@ -83,11 +93,13 @@ export function EffectsCanvas({ effect }: { effect: EffectId }) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
 
-    const fsMap: Record<string, string> = {
-      rain: RAIN_FS, storm: STORM_FS, snow: SNOW_FS, fog: FOG_FS, stars: STARS_FS,
-    };
-    const fs = fsMap[effect] ?? STARS_FS;
-    const fx = makeQuadEffect(gl, fs);
+    let fx: Effect;
+    try {
+      fx = makeQuadEffect(gl, FRAGMENT_SHADERS[effect]);
+    } catch (e) {
+      console.error(`Weather effect '${effect}' unavailable:`, e);
+      return;
+    }
 
     const ctrl = new AbortController();
     const { signal } = ctrl;
@@ -109,7 +121,7 @@ export function EffectsCanvas({ effect }: { effect: EffectId }) {
       canvas.height = window.innerHeight;
     }, { signal });
 
-    window.addEventListener('mousemove', (e: MouseEvent) => fx.onMouse?.(e.clientX, e.clientY), { signal });
+    window.addEventListener('mousemove', (e: MouseEvent) => fx.onMouse(e.clientX, e.clientY), { signal });
 
     raf = requestAnimationFrame(tick);
 

@@ -20,20 +20,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        
-      - name: Add wasm32 target
-        run: rustup target add wasm32-unknown-unknown
-          
-      - name: Install wasm-pack
-        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
-        
       - name: Install dependencies
         run: npm ci
+
+      - name: Typecheck and test
+        run: npm run typecheck && npm test
 
       - name: Build Chrome extension
         run: npm run build chrome

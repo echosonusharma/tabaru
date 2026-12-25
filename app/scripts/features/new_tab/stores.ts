@@ -15,14 +15,18 @@ export const DEFAULT_NEW_TAB_SETTINGS: NewTabSettings = {
 
 export const newTabSettingsStore = new Store<NewTabSettings>('new_tab_settings', StoreType.LOCAL);
 
+/** Loads settings, filling in fields that older versions did not store. */
 export async function getNewTabSettings(): Promise<NewTabSettings> {
-  const stored = await newTabSettingsStore.get();
-  if (!stored) return DEFAULT_NEW_TAB_SETTINGS;
+  const defaults = DEFAULT_NEW_TAB_SETTINGS;
+  const stored: Partial<NewTabSettings> = (await newTabSettingsStore.get()) ?? {};
   return {
-    ...DEFAULT_NEW_TAB_SETTINGS,
-    ...stored,
-    widgets: (stored.widgets ?? DEFAULT_NEW_TAB_SETTINGS.widgets).map((w: any) =>
-      w.type === 'weather' ? { effectOverride: 'auto', ...w } : w
+    activeProvider: stored.activeProvider ?? defaults.activeProvider,
+    solidColor: { ...defaults.solidColor, ...stored.solidColor },
+    gradient: { ...defaults.gradient, ...stored.gradient },
+    picsum: { ...defaults.picsum, ...stored.picsum },
+    gameOfLife: { ...defaults.gameOfLife, ...stored.gameOfLife },
+    widgets: (stored.widgets ?? defaults.widgets).map((w) =>
+      w.type === 'weather' ? { ...w, effectOverride: w.effectOverride ?? 'auto' } : w
     ),
   };
 }

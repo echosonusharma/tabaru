@@ -1,5 +1,6 @@
 import { h } from 'preact';
-import { useState, useEffect, useRef } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
+import { ToggleRow } from '../fields';
 import type { PicsumSettings } from '../types';
 
 // Unique per page-load - ensures "every new tab" mode gets a fresh random image
@@ -7,21 +8,21 @@ import type { PicsumSettings } from '../types';
 const SESSION_SEED = `s${Date.now()}`;
 const PREFETCH_KEY = 'picsum_prefetch_v1';
 const QUOTA_KEY = 'picsum_quota_v1';
-export const PICSUM_NAV_OFFSET_KEY = 'picsum_nav_offset_v1';
+const NAV_OFFSET_KEY = 'picsum_nav_offset_v1';
+const DAILY_CAP = 100; // soft cap on unique image fetches per UTC day
 
 export function readNavOffset(): number {
   try {
-    const raw = localStorage.getItem(PICSUM_NAV_OFFSET_KEY);
-    return raw ? Number(raw) : 0;
+    const offset = Number(localStorage.getItem(NAV_OFFSET_KEY));
+    return Number.isInteger(offset) ? offset : 0;
   } catch { return 0; }
 }
 
 export function writeNavOffset(offset: number): void {
-  try { localStorage.setItem(PICSUM_NAV_OFFSET_KEY, String(offset)); } catch {}
+  try { localStorage.setItem(NAV_OFFSET_KEY, String(offset)); } catch {}
 }
-const DAILY_CAP = 100; // soft cap on unique image fetches per UTC day
 
-interface PrefetchEntry { current: string; next: string; bucket: number; }
+interface PrefetchEntry { current: string; next: string | null; }
 interface QuotaEntry { day: string; urls: string[]; }
 
 function today(): string {
@@ -31,14 +32,9 @@ function today(): string {
 
 function readQuota(): QuotaEntry {
   try {
-    const raw = localStorage.getItem(QUOTA_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as QuotaEntry;
-      if (parsed.day === today() && Array.isArray(parsed.urls)) {
-        // Hard cap defense: trim if somehow oversized.
-        if (parsed.urls.length > DAILY_CAP) parsed.urls = parsed.urls.slice(-DAILY_CAP);
-        return parsed;
-      }
+    const parsed: Partial<QuotaEntry> | null = JSON.parse(localStorage.getItem(QUOTA_KEY) ?? 'null');
+    if (parsed?.day === today() && Array.isArray(parsed.urls)) {
+      return { day: parsed.day, urls: parsed.urls };
     }
   } catch {}
   return { day: today(), urls: [] };
@@ -58,63 +54,25 @@ function recordQuota(url: string): void {
   try { localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); } catch {}
 }
 
-function buildUrl(settings: PicsumSettings, navOffset: number, frozenBucket: number | null): string {
+function buildUrl(settings: PicsumSettings, bucket: number): string {
   const baseSeed = settings.seed.trim();
-  let bucket: number;
+  let seed: string;
+  if (baseSeed) seed = bucket !== 0 ? `${baseSeed}-${bucket}` : baseSeed;
+  else if (settings.refreshInterval > 0) seed = `r-${bucket}`;
+  // The nav offset outlives the page, so it must not replace the per-page seed.
+  else seed = bucket !== 0 ? `${SESSION_SEED}-${bucket}` : SESSION_SEED;
 
-  if (settings.refreshInterval > 0) {
-    const timeBucket = frozenBucket ?? Math.floor(Date.now() / (settings.refreshInterval * 60 * 1000));
-    bucket = timeBucket + navOffset;
-  } else {
-    bucket = navOffset;
-  }
-
-  const hasSeed = !!baseSeed || bucket !== 0;
-  const seed = baseSeed
-    ? `${baseSeed}${bucket !== 0 ? `-${bucket}` : ''}`
-    : `r-${bucket}`;
-
-  if (!hasSeed) {
-    // Use session seed so each new tab gets a different image (no browser cache hit).
-    const url = `https://picsum.photos/seed/${SESSION_SEED}/1920/1080`;
-    const params: string[] = [];
-    if (settings.blur > 0) params.push(`blur=${settings.blur}`);
-    if (settings.grayscale) params.push('grayscale');
-    return params.length ? `${url}?${params.join('&')}` : url;
-  }
-
-  let url = `https://picsum.photos/seed/${encodeURIComponent(seed)}/1920/1080`;
   const params: string[] = [];
   if (settings.blur > 0) params.push(`blur=${settings.blur}`);
   if (settings.grayscale) params.push('grayscale');
-  return params.length ? `${url}?${params.join('&')}` : url;
-}
-
-function buildNextUrl(settings: PicsumSettings, navOffset: number, frozenBucket: number | null): string {
-  // Prefetch target: next time bucket if time-based, else next nav step.
-  if (settings.refreshInterval > 0) {
-    const timeBucket = frozenBucket ?? Math.floor(Date.now() / (settings.refreshInterval * 60 * 1000));
-    return buildUrlForBucket(settings, timeBucket + navOffset + 1);
-  }
-  return buildUrlForBucket(settings, navOffset + 1);
-}
-
-function buildUrlForBucket(settings: PicsumSettings, bucket: number): string {
-  const baseSeed = settings.seed.trim();
-  const seed = baseSeed
-    ? `${baseSeed}${bucket !== 0 ? `-${bucket}` : ''}`
-    : `r-${bucket}`;
-  let url = `https://picsum.photos/seed/${encodeURIComponent(seed)}/1920/1080`;
-  const params: string[] = [];
-  if (settings.blur > 0) params.push(`blur=${settings.blur}`);
-  if (settings.grayscale) params.push('grayscale');
+  const url = `https://picsum.photos/seed/${encodeURIComponent(seed)}/1920/1080`;
   return params.length ? `${url}?${params.join('&')}` : url;
 }
 
 function readPrefetch(): PrefetchEntry | null {
   try {
-    const raw = localStorage.getItem(PREFETCH_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const parsed: Partial<PrefetchEntry> | null = JSON.parse(localStorage.getItem(PREFETCH_KEY) ?? 'null');
+    return typeof parsed?.current === 'string' ? { current: parsed.current, next: parsed.next ?? null } : null;
   } catch { return null; }
 }
 
@@ -122,38 +80,60 @@ function writePrefetch(entry: PrefetchEntry): void {
   try { localStorage.setItem(PREFETCH_KEY, JSON.stringify(entry)); } catch {}
 }
 
-export function PicsumBackground({ settings, navOffset = 0, paused = false }: {
+/** Current time, updated whenever a refresh interval elapses while the page is visible. */
+function useRefreshTime(intervalMs: number, paused: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (intervalMs <= 0 || paused) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sync = () => {
+      clearTimeout(timer);
+      if (document.hidden) return; // resumes on visibilitychange
+      const t = Date.now();
+      setNow(t);
+      timer = setTimeout(sync, intervalMs - (t % intervalMs));
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [intervalMs, paused]);
+
+  return now;
+}
+
+export function PicsumBackground({ settings, navOffset, paused }: {
   settings: PicsumSettings;
-  navOffset?: number;
-  paused?: boolean;
+  navOffset: number;
+  paused: boolean;
 }) {
   const [url, setUrl] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const frozenBucketRef = useRef<number | null>(null);
+
+  const intervalMs = settings.refreshInterval * 60 * 1000;
+  const now = useRefreshTime(intervalMs, paused);
+  const bucket = (intervalMs > 0 ? Math.floor(now / intervalMs) : 0) + navOffset;
+  const target = buildUrl(settings, bucket);
+  // Without a shared seed the next page picks its own image, so prefetching would only use up quota.
+  const nextTarget = intervalMs > 0 || settings.seed.trim() ? buildUrl(settings, bucket + 1) : null;
 
   useEffect(() => {
-    if (paused && frozenBucketRef.current === null && settings.refreshInterval > 0) {
-      frozenBucketRef.current = Math.floor(Date.now() / (settings.refreshInterval * 60 * 1000));
-    } else if (!paused) {
-      frozenBucketRef.current = null;
-    }
-
-    const target = buildUrl(settings, navOffset, frozenBucketRef.current);
-    const nextTarget = buildNextUrl(settings, navOffset, frozenBucketRef.current);
     let active = true;
+    const cached = readPrefetch();
 
     // Daily cap: if exceeded and target not already counted, keep last image.
     if (!quotaAllows(target)) {
-      const cached = readPrefetch();
       if (cached) {
         setUrl(cached.current);
         setLoaded(true);
       }
-      return () => { active = false; };
+      return;
     }
 
     // Instant paint if prefetched URL matches target (browser HTTP cache should hold it).
-    const cached = readPrefetch();
     if (cached && (cached.current === target || cached.next === target)) {
       setUrl(target);
       setLoaded(true);
@@ -167,26 +147,27 @@ export function PicsumBackground({ settings, navOffset = 0, paused = false }: {
       recordQuota(target);
       setUrl(target);
       setLoaded(true);
+      writePrefetch({ current: target, next: null });
       // Prefetch next image only if quota allows.
-      if (quotaAllows(nextTarget)) {
+      if (nextTarget && quotaAllows(nextTarget)) {
         const pre = new Image();
         pre.onload = () => {
           recordQuota(nextTarget);
-          writePrefetch({ current: target, next: nextTarget, bucket: navOffset });
+          writePrefetch({ current: target, next: nextTarget });
         };
         pre.src = nextTarget;
-      } else {
-        writePrefetch({ current: target, next: nextTarget, bucket: navOffset });
       }
     };
+    // Offline or blocked: bring the previous photo back instead of staying blank.
+    img.onerror = () => { if (active && url) setLoaded(true); };
     img.src = target;
     return () => { active = false; };
-  }, [settings.seed, settings.blur, settings.grayscale, settings.refreshInterval, navOffset, paused]);
+  }, [target, nextTarget]);
 
   return (
     <div
       class={`nt-background nt-background-img${loaded ? ' nt-bg-loaded' : ''}`}
-      style={url ? { backgroundImage: `url(${url})` } : {}}
+      style={url ? { backgroundImage: `url("${url}")` } : {}}
     />
   );
 }
@@ -204,7 +185,7 @@ export function PicsumSettingsUI({ settings, onChange }: {
           value={settings.seed}
           class="tg-input"
           placeholder="random if empty"
-          onInput={(e) => onChange({ ...settings, seed: (e.target as HTMLInputElement).value })}
+          onInput={(e) => onChange({ ...settings, seed: e.currentTarget.value })}
         />
         <span class="settings-row-hint">Any word. Same seed always picks the same image series.</span>
       </div>
@@ -216,28 +197,20 @@ export function PicsumSettingsUI({ settings, onChange }: {
           max="10"
           value={settings.blur}
           class="nt-range"
-          onInput={(e) => onChange({ ...settings, blur: Number((e.target as HTMLInputElement).value) })}
+          onInput={(e) => onChange({ ...settings, blur: Number(e.currentTarget.value) })}
         />
       </div>
-      <div class="settings-row">
-        <div class="settings-row-text">
-          <span class="settings-row-label">Grayscale</span>
-        </div>
-        <label class="toggle">
-          <input
-            type="checkbox"
-            checked={settings.grayscale}
-            onChange={(e) => onChange({ ...settings, grayscale: (e.target as HTMLInputElement).checked })}
-          />
-          <span class="toggle-slider" />
-        </label>
-      </div>
+      <ToggleRow
+        label="Grayscale"
+        checked={settings.grayscale}
+        onChange={(grayscale) => onChange({ ...settings, grayscale })}
+      />
       <div class="nt-field">
         <label class="tg-label">Show a new photo</label>
         <select
           class="nt-provider-select"
           value={settings.refreshInterval}
-          onChange={(e) => onChange({ ...settings, refreshInterval: Number((e.target as HTMLSelectElement).value) })}
+          onChange={(e) => onChange({ ...settings, refreshInterval: Number(e.currentTarget.value) })}
         >
           <option value={0}>Every new tab</option>
           <option value={5}>Every 5 minutes</option>

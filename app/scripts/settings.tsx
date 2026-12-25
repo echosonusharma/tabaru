@@ -5,6 +5,8 @@ import { ShortcutsIcon, ShortcutsSection } from "./features/shortcuts";
 import { TabGroupsIcon, TabGroupsSection } from "./features/auto_tab_group";
 import { GeneralSection } from "./features/search_navigation";
 import { NewTabIcon, NewTabSection } from "./features/new_tab";
+import { themeStore, getTheme, applyRootTheme } from "./features/theme";
+import { IS_FIREFOX } from "./utils";
 import '../styles/settings.css';
 
 type SectionId = 'general' | 'shortcuts' | 'tab-groups' | 'new-tab' | 'about';
@@ -23,8 +25,6 @@ const AboutIcon = () => (
   </svg>
 );
 
-
-const IS_FIREFOX = navigator.userAgent.toLowerCase().includes('firefox');
 
 const NAV_SECTIONS: { id: SectionId; label: string; Icon: () => VNode }[] = [
   { id: 'general', label: 'General', Icon: GeneralIcon },
@@ -47,7 +47,7 @@ function AboutSection() {
       <div class="settings-group">
         <ul class="about-list">
           <li><span>Version</span><span>{manifest.version}</span></li>
-          <li><span>Author</span><span>{manifest.author as string || 'Sonu Sharma'}</span></li>
+          <li><span>Author</span><span>{manifest.author || 'Sonu Sharma'}</span></li>
           <li>
             <span>Source</span>
             <a href="https://github.com/echosonusharma/tabaru" target="_blank" rel="noopener noreferrer">github.com/echosonusharma/tabaru</a>
@@ -62,11 +62,21 @@ function AboutSection() {
   );
 }
 
+function sectionFromHash(): SectionId {
+  const hash = window.location.hash.slice(1);
+  return NAV_SECTIONS.find((s) => s.id === hash)?.id ?? 'general';
+}
+
 function SettingsApp() {
-  const [active, setActive] = useState<SectionId>(() => {
-    const hash = window.location.hash.replace('#', '') as SectionId;
-    return NAV_SECTIONS.some((s) => s.id === hash) ? hash : 'general';
-  });
+  const [active, setActive] = useState<SectionId>(sectionFromHash);
+
+  useEffect(() => {
+    themeStore.get().then((id) => applyRootTheme(getTheme(id)));
+
+    const onHashChange = () => setActive(sectionFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     window.location.hash = active;
@@ -110,5 +120,5 @@ function SettingsApp() {
 
 const app = document.getElementById('app');
 if (app) {
-  render(<SettingsApp />, app as Element);
+  render(<SettingsApp />, app);
 }

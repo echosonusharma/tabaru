@@ -1,25 +1,32 @@
 import { h, render } from "preact";
 import browser from "webextension-polyfill";
 import { logger } from "./utils";
-import { ExtensionMessage } from "./types";
+import type { OverlayMessage } from "./types";
 import { SearchApp } from "./features/search_navigation/app";
 import { themeStore, getTheme, buildContentThemeCSS, DEFAULT_THEME_ID } from "./features/theme";
 
+declare global {
+  interface Window { __tabaruContentLoaded?: boolean }
+}
+
 // Guard against double-injection (manifest + one-time executeScript bootstrap).
-if (!(window as any).__tabaruContentLoaded) {
-(window as any).__tabaruContentLoaded = true;
+if (!window.__tabaruContentLoaded) {
+window.__tabaruContentLoaded = true;
 
 const CONTAINER_SELECTOR = "div[data-tabaru-container]";
 
+// An overlay left by a previous extension instance is dead, and would block a new one.
+document.querySelector(CONTAINER_SELECTOR)?.remove();
+
 let overlayAbortController: AbortController | null = null;
+let appRoot: Element | null = null;
 
 function handleClose() {
-  const container = document.querySelector(CONTAINER_SELECTOR);
-  if (container) {
-    overlayAbortController?.abort();
-    overlayAbortController = null;
-    container.remove();
-  }
+  overlayAbortController?.abort();
+  overlayAbortController = null;
+  if (appRoot) render(null, appRoot);
+  appRoot = null;
+  document.querySelector(CONTAINER_SELECTOR)?.remove();
 }
 
 function globalKeyCaptureListener(e: KeyboardEvent) {
@@ -47,7 +54,7 @@ async function openSearch() {
 
   const container = document.createElement("div");
   container.setAttribute("data-tabaru-container", "true");
-  document.body.appendChild(container);
+  (document.body ?? document.documentElement).appendChild(container);
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") handleClose();
@@ -83,6 +90,9 @@ async function openSearch() {
     logger("Failed to load Tabaru CSS:", err);
   }
 
+  // Closed while the styles were loading.
+  if (signal.aborted) return;
+
   const backdrop = document.createElement("div");
   backdrop.className = "tabaru-backdrop";
   backdrop.addEventListener("click", handleClose, { signal });
@@ -91,11 +101,12 @@ async function openSearch() {
   const contentContainer = document.createElement("div");
   shadowRoot.appendChild(contentContainer);
 
+  appRoot = contentContainer;
   render(<SearchApp onClose={handleClose} />, contentContainer);
 }
 
 browser.runtime.onMessage.addListener((message: unknown) => {
-  const msg = message as ExtensionMessage;
+  const msg = message as OverlayMessage | undefined;
 
   if (msg?.action === "openSearch") {
     openSearch();

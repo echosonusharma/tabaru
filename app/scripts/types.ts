@@ -1,4 +1,4 @@
-import type { Tabs } from "webextension-polyfill";
+import type { WeatherData } from "./features/new_tab/weather_api";
 
 export type TabGroupColor = 'grey' | 'blue' | 'red' | 'yellow' | 'green' | 'pink' | 'purple' | 'cyan' | 'orange';
 
@@ -15,58 +15,60 @@ export interface TabGroupRule {
 
 export type ManagedTabGroupMap = Record<string, Record<string, number>>;
 
-export type TabData = Record<number, number[]>;
+export type WeatherProvider = 'open-meteo' | 'wttr';
+export type TemperatureUnit = 'C' | 'F';
 
-export type ExtensionMessage =
-  | { action: "getCurrentWindowId" }
-  | { action: "openSearch" }
-  | { action: "closeSearchTab" }
-  | { action: "switchToTab"; data: { tabId: number; windowId?: number } }
-  | { action: "restoreRecentlyClosed"; data: { sessionId: string } }
-  | { action: "getAllTabs" }
-  | { action: "orderTabsBySearchKeyword"; data: { searchKeyword: string; tabs: SearchableTab[] } }
-  | { action: "fetchFavicon"; data: { iconUrl: string } }
-  | { action: "executeCommand"; data: { commandKey: string; keyword: string } }
-  | { action: "recordCommand"; data: { commandKey: string; keyword: string } }
-  | { action: "getRecentCommands"; data: { commandKey: string } }
-  | { action: "searchBookmarks"; data: { searchKeyword: string } }
-  | { action: "openBookmark"; data: { url: string } }
-  | { action: "groupTabsByRule"; data: { ruleId: string } }
-  | { action: "closePopup" }
-  | { action: "fetchWeather"; data: { provider: 'open-meteo' | 'wttr'; city: string; unit: 'C' | 'F' } }
-  | { action: "listSavedSessions" }
-  | { action: "deleteSavedSession"; data: { name: string } };
+/** Messages handled by the service worker: action → payload and response. */
+export interface BackgroundApi {
+  getSearchableTabs: { data?: undefined; response: SearchableTab[] };
+  getBookmarks: { data?: undefined; response: BookmarkItem[] };
+  switchToTab: { data: { tabId: number; windowId?: number }; response: boolean };
+  restoreRecentlyClosed: { data: { sessionId: string }; response: boolean };
+  openBookmark: { data: { url: string }; response: boolean };
+  fetchFavicon: { data: { iconUrl: string }; response: string };
+  executeCommand: { data: { commandKey: string; keyword: string }; response: boolean };
+  getRecentCommands: { data: { commandKey: string }; response: string[] };
+  listSavedSessions: { data?: undefined; response: string[] };
+  deleteSavedSession: { data: { name: string }; response: boolean };
+  groupTabsByRule: { data: { ruleId: string }; response: boolean };
+  fetchWeather: {
+    data: { provider: WeatherProvider; city: string; unit: TemperatureUnit };
+    response: WeatherData | { error: string };
+  };
+}
+
+export type BackgroundAction = keyof BackgroundApi;
+export type BackgroundResponse<A extends BackgroundAction> = BackgroundApi[A]["response"];
+export type BackgroundMessage<A extends BackgroundAction = BackgroundAction> = {
+  [K in A]: { action: K } & Pick<BackgroundApi[K], "data">;
+}[A];
+
+/** Messages the service worker sends to a content script or the popup. */
+export type OverlayMessage = { action: "openSearch" | "closeSearchTab" | "closePopup" };
 
 export enum StoreType {
   LOCAL = "local",
   SESSION = "session",
 }
 
-export interface TabInfo extends Tabs.Tab {
-  keywords?: string[];
-  ld?: number;
-  fts?: number;
-  inCurrentWindow?: boolean;
-  matchIndex?: number;
-}
-
-export interface RecentlyClosedTabInfo {
-  source: "recent";
+interface SearchableTabBase {
   resultId: string;
-  sessionId: string;
-  title?: string;
-  url?: string;
+  title: string;
+  url: string;
   favIconUrl?: string;
-  windowId?: number;
-  keywords?: string[];
-  ld?: number;
-  fts?: number;
-  matchIndex?: number;
 }
 
-export interface OpenTabInfo extends TabInfo {
+export interface OpenTabInfo extends SearchableTabBase {
   source: "open";
-  resultId: string;
+  tabId: number;
+  windowId?: number;
+  active: boolean;
+  inCurrentWindow: boolean;
+}
+
+export interface RecentlyClosedTabInfo extends SearchableTabBase {
+  source: "recent";
+  sessionId: string;
 }
 
 export type SearchableTab = OpenTabInfo | RecentlyClosedTabInfo;
@@ -76,12 +78,6 @@ export interface BookmarkItem {
   title: string;
   url: string;
   favIconUrl?: string;
-  keywords?: string[];
-  ld?: number;
-  fts?: number;
-  matchIndex?: number;
   parentId?: string;
   parentTitle?: string;
-  dateAdded?: number;
 }
-

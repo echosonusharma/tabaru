@@ -1,9 +1,7 @@
 import { h, Fragment } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
-import { searchTabStore } from './core';
+import { isOverlayEnabled, setOverlayEnabled } from './stores';
 import { THEMES, ThemeId, themeStore, getTheme, applyRootTheme, DEFAULT_THEME_ID } from '../theme';
-
-export * from './core';
 
 export function GeneralSection() {
   const [searchTab, setSearchTab] = useState(false);
@@ -12,11 +10,11 @@ export function GeneralSection() {
 
   useEffect(() => {
     Promise.all([
-      searchTabStore.get(),
+      isOverlayEnabled(),
       themeStore.get(),
     ]).then(([searchTabVal, themeVal]) => {
-      setSearchTab(!!searchTabVal);
-      const tid = (themeVal ?? DEFAULT_THEME_ID) as ThemeId;
+      setSearchTab(searchTabVal);
+      const tid = themeVal ?? DEFAULT_THEME_ID;
       setCurrentTheme(tid);
       applyRootTheme(getTheme(tid));
       setReady(true);
@@ -27,10 +25,10 @@ export function GeneralSection() {
     const target = e.target as HTMLInputElement;
     const next = target.checked;
     setSearchTab(next);
-    await searchTabStore.set(next);
+    await setOverlayEnabled(next);
   };
 
-const handleThemeChange = async (id: ThemeId) => {
+  const handleThemeChange = async (id: ThemeId) => {
     setCurrentTheme(id);
     const theme = getTheme(id);
     applyRootTheme(theme);

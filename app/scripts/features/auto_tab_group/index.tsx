@@ -1,24 +1,22 @@
 import { h, Fragment } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
-import { 
-  tabGroupRulesStore, 
-  buildEmptyRuleDraft, 
+import {
+  tabGroupRulesStore,
+  buildEmptyRuleDraft,
   DOMAIN_RULE_EXAMPLES,
+  normalizeTabGroupRule,
+  normalizeTabGroupRules,
+  TAB_GROUP_COLORS,
+  TAB_GROUP_COLOR_HEX,
+} from './core';
+import {
   describeUrlPattern,
   extractDomainFromPattern,
   getUrlPatternValidationError,
-  normalizeTabGroupRule,
-  normalizeTabGroupRules,
   normalizeUrlPattern,
-  TAB_GROUP_COLORS,
-  TAB_GROUP_COLOR_HEX
-} from './core';
-import { TabGroupColor, TabGroupRule } from '../../types';
+} from './url_pattern';
+import type { TabGroupRule } from '../../types';
 import { broadcastMsgToServiceWorker } from "../../utils";
-
-
-// Re-export background logic for convenience if needed by other files
-export * from './core';
 
 export const TabGroupsIcon = () => (
   <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -159,7 +157,8 @@ export function TabGroupsSection() {
     await persist(nextRules);
     const updatedRule = nextRules.find((item) => item.id === rule.id);
     if (updatedRule && draft.id === updatedRule.id) {
-      selectRule(updatedRule);
+      // Only sync the flag so unsaved edits to the open rule survive.
+      setDraft({ ...draft, enabled: updatedRule.enabled });
     }
   };
 
@@ -300,7 +299,7 @@ export function TabGroupsSection() {
                     class={`tg-color-opt${draft.color === groupColor ? ' selected' : ''}`}
                     style={`background:${TAB_GROUP_COLOR_HEX[groupColor]}`}
                     title={groupColor}
-                    onClick={() => updateDraft({ ...draft, color: groupColor as TabGroupColor })}
+                    onClick={() => updateDraft({ ...draft, color: groupColor })}
                   />
                 ))}
               </div>

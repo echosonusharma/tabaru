@@ -1,12 +1,13 @@
+const ENTRIES = ['background', 'content', 'newtab', 'popup', 'settings'].map((name) => `scripts/${name}`);
+
 export function webpack(config, { dev, vendor }) {
   const useModuleOutput = vendor !== 'firefox';
 
-  config.resolve.alias = {
-    ...config.resolve.alias,
-    'react': 'preact/compat',
-    'react-dom/test-utils': 'preact/test-utils',
-    'react-dom': 'preact/compat',
-    'react/jsx-runtime': 'preact/jsx-runtime'
+  // The toolbox turns every source file into its own bundle; ship only the real entries.
+  const getEntries = config.entry;
+  config.entry = () => {
+    const entries = getEntries();
+    return Object.fromEntries(ENTRIES.map((name) => [name, entries[name]]));
   };
 
   if (!config.module.rules.some(rule => rule.test && rule.test.toString().includes('css'))) {
@@ -47,16 +48,7 @@ export function webpack(config, { dev, vendor }) {
     delete config.output.chunkFormat;
   }
 
-  config.experiments = {
-    ...config.experiments,
-    asyncWebAssembly: true
-  };
-
-  if (useModuleOutput) {
-    config.experiments.outputModule = true;
-  } else {
-    delete config.experiments.outputModule;
-  }
+  config.experiments = { ...config.experiments, outputModule: useModuleOutput };
 
   if (!dev) {
     config.devtool = false;

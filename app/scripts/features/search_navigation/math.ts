@@ -15,7 +15,9 @@ function tokenize(s: string): Tok[] {
     if ((c >= '0' && c <= '9') || c === '.') {
       let j = i;
       while (j < s.length && ((s[j] >= '0' && s[j] <= '9') || s[j] === '.')) j++;
-      toks.push({ t: 'n', v: parseFloat(s.slice(i, j)) });
+      const v = Number(s.slice(i, j));
+      if (Number.isNaN(v)) throw new Error('Malformed number'); // "1.2.3"
+      toks.push({ t: 'n', v });
       i = j;
     } else if (c >= 'a' && c <= 'z') {
       let j = i;

@@ -836,12 +836,6 @@ kbd.missing {
   color: var(--color-accent);
 }
 
-.nt-effect-hint {
-  font-size: 12px;
-  color: var(--color-bg-secondary);
-  margin: 8px 0 0;
-}
-
 /* ── Background panel ────────────────────────────────────────────────────── */
 
 .nt-bg-panel {
@@ -999,9 +993,7 @@ kbd.missing {
   .settings-content {
     padding: 24px 20px;
   }
-}
 
-@media (max-width: 720px) {
   .tg-form-row-inline,
   .tg-preview-grid {
     grid-template-columns: 1fr;

@@ -4,17 +4,22 @@
   "description": "Quick and simple tab management",
   "author": "Sonu Sharma",
   "manifest_version": 3,
+  "__chrome|edge|opera__minimum_chrome_version": "116",
+  "__firefox__browser_specific_settings": {
+    "gecko": {
+      "id": "tabaru@echosonusharma.in",
+      "strict_min_version": "121.0"
+    }
+  },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src https:; base-uri 'self';"
+    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src https:; base-uri 'self';"
   },
   "__chrome|edge|opera__permissions": [
     "storage",
     "tabs",
     "tabGroups",
     "sessions",
-    "activeTab",
     "scripting",
-    "idle",
     "search",
     "bookmarks",
     "favicon",
@@ -24,9 +29,7 @@
     "storage",
     "tabs",
     "sessions",
-    "activeTab",
     "scripting",
-    "idle",
     "search",
     "bookmarks",
     "topSites"
@@ -70,9 +73,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "styles/*",
-        "images/*",
-        "*.wasm"
+        "styles/content.css",
+        "images/tabaru-icon.svg"
       ],
       "matches": [
         "<all_urls>"

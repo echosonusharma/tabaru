@@ -79,7 +79,8 @@ export function GameOfLifeBackground({ settings }: { settings: GameOfLifeSetting
 
     // Offscreen cell-resolution canvas — one pixel per cell. Scaled up via drawImage.
     const off = document.createElement('canvas');
-    const offCtx = off.getContext('2d')!;
+    const offCtx = off.getContext('2d');
+    if (!offCtx) return;
     let imgData: ImageData = offCtx.createImageData(1, 1);
     let pixels: Uint8ClampedArray = imgData.data;
     let cellRgb: [number, number, number] = [255, 255, 255];
@@ -180,8 +181,9 @@ export function GameOfLifeBackground({ settings }: { settings: GameOfLifeSetting
 
     const cellAt = (e: MouseEvent): number => {
       const rect = canvas.getBoundingClientRect();
-      const col = Math.floor((e.clientX - rect.left) / cellSize);
-      const row = Math.floor((e.clientY - rect.top) / cellSize);
+      // The grid is stretched to fill the canvas, so drawn cells are slightly larger than cellSize.
+      const col = Math.floor(((e.clientX - rect.left) / rect.width) * cols);
+      const row = Math.floor(((e.clientY - rect.top) / rect.height) * rows);
       if (col < 0 || col >= cols || row < 0 || row >= rows) return -1;
       return row * cols + col;
     };
@@ -208,18 +210,19 @@ export function GameOfLifeBackground({ settings }: { settings: GameOfLifeSetting
 
     const onMouseUp = () => { dragState = null; };
 
-    resize();
-    draw();
+    const onResize = () => { resize(); draw(); };
+
+    onResize();
     canvas.classList.add('nt-gol-ready');
     raf = requestAnimationFrame(tick);
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', onResize);
     canvas.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       canvas.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
@@ -243,7 +246,7 @@ export function GameOfLifeSettingsUI({ settings, onChange }: {
           max="30"
           value={settings.cellSize}
           class="nt-range"
-          onInput={(e) => onChange({ ...settings, cellSize: Number((e.target as HTMLInputElement).value) })}
+          onInput={(e) => onChange({ ...settings, cellSize: Number(e.currentTarget.value) })}
         />
       </div>
       <div class="nt-field">
@@ -255,7 +258,7 @@ export function GameOfLifeSettingsUI({ settings, onChange }: {
           step="10"
           value={settings.speed}
           class="nt-range"
-          onInput={(e) => onChange({ ...settings, speed: Number((e.target as HTMLInputElement).value) })}
+          onInput={(e) => onChange({ ...settings, speed: Number(e.currentTarget.value) })}
         />
       </div>
       <div class="nt-field">
@@ -267,7 +270,7 @@ export function GameOfLifeSettingsUI({ settings, onChange }: {
           step="0.05"
           value={settings.opacity}
           class="nt-range"
-          onInput={(e) => onChange({ ...settings, opacity: Number((e.target as HTMLInputElement).value) })}
+          onInput={(e) => onChange({ ...settings, opacity: Number(e.currentTarget.value) })}
         />
       </div>
       <div class="nt-field">
@@ -279,7 +282,7 @@ export function GameOfLifeSettingsUI({ settings, onChange }: {
           step="0.05"
           value={settings.density}
           class="nt-range"
-          onInput={(e) => onChange({ ...settings, density: Number((e.target as HTMLInputElement).value) })}
+          onInput={(e) => onChange({ ...settings, density: Number(e.currentTarget.value) })}
         />
       </div>
       <div class="nt-field">
@@ -287,7 +290,7 @@ export function GameOfLifeSettingsUI({ settings, onChange }: {
         <select
           class="nt-provider-select"
           value={settings.resetInterval}
-          onChange={(e) => onChange({ ...settings, resetInterval: Number((e.target as HTMLSelectElement).value) })}
+          onChange={(e) => onChange({ ...settings, resetInterval: Number(e.currentTarget.value) })}
         >
           <option value={0}>Never (only on stagnation)</option>
           <option value={1}>Every 1 minute</option>

@@ -54,7 +54,13 @@ npm run dev <chrome|firefox|edge|opera>     # dev with hot reload
 npm run build <chrome|firefox|edge|opera>   # production build
 ```
 
-Output lands in `dist/<browser>`.
+Output lands in `dist/<browser>`. Needs Node 22.18 or newer.
+
+```bash
+npm run typecheck
+npm test            # unit tests
+npm run test:e2e    # drives dist/chrome in headless Chromium; build it first
+```
 
 ## License
 

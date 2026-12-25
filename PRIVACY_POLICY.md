@@ -27,12 +27,11 @@ Tabaru requests the following permissions in `app/manifest.json`:
 - **`tabs`**: Used to read and manage open tabs, including tab titles, URLs, and tab state needed for search and navigation features.
 - **`tabGroups`**: Used in Chromium-based browsers to read and manage tab groups.
 - **`sessions`**: Used to access recently closed tabs or windows and related session state.
-- **`activeTab`**: Used to interact with the tab you are currently viewing when a feature is triggered by you.
 - **`scripting`**: Used to inject extension-controlled UI or scripts into pages when needed for extension features.
-- **`idle`**: Used to detect browser or device idle state so Tabaru can keep internal state in sync safely.
 - **`search`**: Used to interact with the browser's search capability.
 - **`bookmarks`**: Used to read or surface bookmark data as part of navigation and search features.
 - **`favicon`**: Used in Chromium-based browsers to access favicon resources for display in the UI.
+- **`topSites`**: Used to read the browser's most-visited sites for the quick-access shortcuts on the new tab page.
 - **`host_permissions` (`<all_urls>`)**: Required so the extension can run on pages where its features are invoked and access page context across sites.
 
 ## Browser-Specific Notes

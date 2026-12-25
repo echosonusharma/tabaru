@@ -2,26 +2,22 @@
   "name": "tabaru",
   "version": "0.10.8",
   "description": "Quick and simple tab management",
-  "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "npm run build:wasm:release && webextension-toolbox build",
-    "dev": "npm run build:wasm && webextension-toolbox dev",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/unit/*.test.ts\"",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "build": "webextension-toolbox build",
+    "dev": "webextension-toolbox dev",
     "release:patch": "node ./scripts/tag_to_manifest.js patch",
     "release:minor": "node ./scripts/tag_to_manifest.js minor",
-    "release:major": "node ./scripts/tag_to_manifest.js major",
-    "unpack": "bash ./scripts/unpack_zip.sh",
-    "build:wasm": "wasm-pack build ld-wasm-lib --target web",
-    "build:wasm:release": "wasm-pack build ld-wasm-lib --target web --release"
+    "release:major": "node ./scripts/tag_to_manifest.js major"
   },
-  "keywords": [],
   "author": "Sonu Sharma",
   "devDependencies": {
     "@types/chrome": "^0.1.32",
     "@types/webextension-polyfill": "^0.12.4",
     "@webextension-toolbox/webextension-toolbox": "^7.1.1",
-    "babel-loader": "^10.0.0",
     "css-loader": "^7.1.2",
     "semver": "^7.7.3",
     "style-loader": "^4.0.0",
@@ -36,7 +32,6 @@
   },
   "dependencies": {
     "@fontsource/outfit": "^5.3.0",
-    "ld-wasm-lib": "file:ld-wasm-lib/pkg",
     "preact": "^10.29.0",
     "webextension-polyfill": "^0.12.0"
   }

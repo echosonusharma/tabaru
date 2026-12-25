@@ -1,4 +1,5 @@
 import { h } from 'preact';
+import { ColorField } from '../fields';
 import type { GradientSettings } from '../types';
 
 export function GradientBackground({ settings }: { settings: GradientSettings }) {
@@ -16,42 +17,8 @@ export function GradientSettingsUI({ settings, onChange }: {
 }) {
   return (
     <div class="nt-fields">
-      <div class="nt-field">
-        <label class="tg-label">From color</label>
-        <div class="nt-color-row">
-          <input
-            type="color"
-            value={settings.from}
-            class="nt-color-input"
-            onInput={(e) => onChange({ ...settings, from: (e.target as HTMLInputElement).value })}
-          />
-          <input
-            type="text"
-            value={settings.from}
-            class="tg-input nt-color-text"
-            placeholder="#000000"
-            onInput={(e) => onChange({ ...settings, from: (e.target as HTMLInputElement).value })}
-          />
-        </div>
-      </div>
-      <div class="nt-field">
-        <label class="tg-label">To color</label>
-        <div class="nt-color-row">
-          <input
-            type="color"
-            value={settings.to}
-            class="nt-color-input"
-            onInput={(e) => onChange({ ...settings, to: (e.target as HTMLInputElement).value })}
-          />
-          <input
-            type="text"
-            value={settings.to}
-            class="tg-input nt-color-text"
-            placeholder="#ffffff"
-            onInput={(e) => onChange({ ...settings, to: (e.target as HTMLInputElement).value })}
-          />
-        </div>
-      </div>
+      <ColorField label="From color" value={settings.from} placeholder="#000000" onChange={(from) => onChange({ ...settings, from })} />
+      <ColorField label="To color" value={settings.to} placeholder="#ffffff" onChange={(to) => onChange({ ...settings, to })} />
       <div class="nt-field">
         <label class="tg-label">Angle: {settings.angle}°</label>
         <input
@@ -60,7 +27,7 @@ export function GradientSettingsUI({ settings, onChange }: {
           max="360"
           value={settings.angle}
           class="nt-range"
-          onInput={(e) => onChange({ ...settings, angle: Number((e.target as HTMLInputElement).value) })}
+          onInput={(e) => onChange({ ...settings, angle: Number(e.currentTarget.value) })}
         />
       </div>
     </div>

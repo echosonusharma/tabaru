@@ -1,6 +1,6 @@
-import type { ComponentType } from 'preact';
-
 export type WallpaperProviderId = 'solid_color' | 'gradient' | 'picsum' | 'game_of_life';
+export type WeatherProviderId = 'open-meteo' | 'wttr';
+export type TemperatureUnit = 'C' | 'F';
 export type ClockFormat = '12h' | '24h';
 export type WidgetType = 'greeting' | 'clock' | 'weather' | 'quick_access';
 
@@ -24,9 +24,9 @@ export interface WeatherWidgetConfig {
   id: string;
   type: 'weather';
   size: number;
-  provider: 'open-meteo' | 'wttr';
+  provider: WeatherProviderId;
   city: string;
-  unit: 'C' | 'F';
+  unit: TemperatureUnit;
   showFeelsLike: boolean;
   showHumidity: boolean;
   enableEffects: boolean;
@@ -69,11 +69,4 @@ export interface NewTabSettings {
   picsum: PicsumSettings;
   gameOfLife: GameOfLifeSettings;
   widgets: WidgetConfig[];
-}
-
-export interface WallpaperProviderDef<S = unknown> {
-  id: WallpaperProviderId;
-  name: string;
-  BackgroundComponent: ComponentType<{ settings: S }>;
-  SettingsComponent: ComponentType<{ settings: S; onChange: (s: S) => void }>;
 }
