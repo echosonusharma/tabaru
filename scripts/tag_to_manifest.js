@@ -49,6 +49,14 @@ const PATH_TO_WEBSITE = './web/index.html';
       throw new Error(`Tag ${tagName} already exists`);
     }
 
+    // Guard: a redesign that moves the version must not leave the site stale silently
+    const footerVersion = /(?<=Tabaru v)\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?/;
+    const html = readFileSync(PATH_TO_WEBSITE, { encoding: 'utf-8' });
+    if (!footerVersion.test(html)) {
+      throw new Error(`No version found in ${PATH_TO_WEBSITE}`);
+    }
+    const updatedHtml = html.replace(footerVersion, newVersion);
+
     console.log(`Bumping version from ${currentVersion} to ${newVersion}`);
 
     // Update manifest.json
@@ -60,9 +68,7 @@ const PATH_TO_WEBSITE = './web/index.html';
     pkg.version = newVersion;
     writeFileSync(PATH_TO_PACKAGE, JSON.stringify(pkg, null, 2) + '\n', { encoding: 'utf-8' });
 
-    // Update website hero badge
-    const html = readFileSync(PATH_TO_WEBSITE, { encoding: 'utf-8' });
-    const updatedHtml = html.replace(/v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(?=\s*&nbsp;·&nbsp;\s*open source)/, `v${newVersion}`);
+    // Update website footer version
     writeFileSync(PATH_TO_WEBSITE, updatedHtml, { encoding: 'utf-8' });
 
     // create git tag locally first, then push commit + tag together
